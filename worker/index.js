@@ -58,6 +58,7 @@ export default {
     if (url.pathname === '/api/lookups') return handleLookups(url, env);
     if (url.pathname === '/api/job-owner') return handleJobOwner(url, env);
     if (url.pathname === '/api/assign-try') return handleAssignTry(url, env);
+    if (url.pathname === '/api/edit-try') return handleEditTry(url, env);
     if (url.pathname === '/api/lead-source-report') return handleLeadSourceReport(url, env);
     if (url.pathname === '/api/sync-leads') return handleSyncLeads(url, env);
     if (url.pathname === '/api/schedule') return handleSchedule(request, env);
@@ -417,6 +418,39 @@ async function handleAssignTry(url, env) {
     status: r.status,
     statusText: r.statusText,
     response: text.slice(0, 900) || '(empty body)',
+  });
+}
+
+/* ------------------------------------------------- does an API edit log?
+
+   Setting the company representative through the API changes the record and
+   writes NO history entry, so the Lead Assigned automation never hears it.
+   The event that did fire it was logged as "Lead was edited." when Christine
+   opened the lead. This makes a trivial edit through the API -- the job's
+   priority -- to find out whether an API write of any kind produces that
+   event. If it does, the lead path can assign and then edit, and the whole
+   chain works inside AccuLynx with no second notifier.
+*/
+async function handleEditTry(url, env) {
+  const token = url.searchParams.get('token') || '';
+  if (!env.DIAG_TOKEN || token !== env.DIAG_TOKEN) return json({ ok: false, error: 'Not found' }, 404);
+  const id = (url.searchParams.get('id') || '').trim();
+  if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
+  const priority = (url.searchParams.get('priority') || 'High').trim();
+  const r = await fetch(ACCULYNX + '/jobs/' + id + '/priority', {
+    method: 'PUT',
+    headers: {
+      authorization: 'Bearer ' + env.ACCULYNX_API_KEY,
+      accept: 'application/json',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ priority }),
+  });
+  const text = await r.text();
+  return json({
+    ok: true, jobId: id, set: { priority },
+    status: r.status, statusText: r.statusText,
+    response: text.slice(0, 600) || '(empty body)',
   });
 }
 

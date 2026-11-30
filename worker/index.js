@@ -57,6 +57,7 @@ export default {
     if (url.pathname === '/api/geo') return handleGeo(url);
     if (url.pathname === '/api/lookups') return handleLookups(url, env);
     if (url.pathname === '/api/job-owner') return handleJobOwner(url, env);
+    if (url.pathname === '/api/assign-try') return handleAssignTry(url, env);
     if (url.pathname === '/api/lead-source-report') return handleLeadSourceReport(url, env);
     if (url.pathname === '/api/sync-leads') return handleSyncLeads(url, env);
     if (url.pathname === '/api/schedule') return handleSchedule(request, env);
@@ -352,6 +353,50 @@ async function handleJobOwner(url, env) {
   } catch (e) {
     return json({ ok: true, jobId: id, assigned: false, error: e && e.message });
   }
+}
+
+/* ------------------------------------------- attempt one assignment, loudly
+
+   The lead path assigns inside waitUntil and swallows its error to a console
+   line, which needs a live tail to read. Two submissions have come back
+   unassigned with no visible reason. This runs the identical call on a job id
+   given to it and returns whatever AccuLynx says, so the failure can be read
+   directly instead of reconstructed. Token gated. Same write the lead path
+   already makes, on a job the caller names.
+*/
+async function handleAssignTry(url, env) {
+  const token = url.searchParams.get('token') || '';
+  if (!env.DIAG_TOKEN || token !== env.DIAG_TOKEN) return json({ ok: false, error: 'Not found' }, 404);
+  const id = (url.searchParams.get('id') || '').trim();
+  if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
+  const lk = await getLookups(env);
+  const who = (url.searchParams.get('who') || '').trim();
+  const owner = who
+    ? (lk.salesOwners || []).concat(lk.testOwner ? [lk.testOwner] : [])
+        .find((o) => o.name.toLowerCase().includes(who.toLowerCase()))
+    : (lk.salesOwners || [])[0] || lk.testOwner;
+  if (!owner) {
+    return json({ ok: false, error: 'no owner resolved',
+                  salesOwners: lk.salesOwners, testOwner: lk.testOwner });
+  }
+  const target = ACCULYNX + '/jobs/' + id + '/representatives/sales-owner';
+  const r = await fetch(target, {
+    method: 'POST',
+    headers: {
+      authorization: 'Bearer ' + env.ACCULYNX_API_KEY,
+      accept: 'application/json',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ id: owner.id }),
+  });
+  const text = await r.text();
+  return json({
+    ok: true,
+    attempted: { jobId: id, owner: owner.name, ownerId: owner.id },
+    status: r.status,
+    statusText: r.statusText,
+    response: text.slice(0, 900) || '(empty body)',
+  });
 }
 
 /* --------------------------------------------------- lookup diagnostics */

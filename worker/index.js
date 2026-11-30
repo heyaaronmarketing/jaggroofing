@@ -341,12 +341,34 @@ async function handleJobOwner(url, env) {
   const id = (url.searchParams.get('id') || '').trim();
   if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
   try {
-    const reps = listOf(await acculynx(env, '/jobs/' + id + '/representatives'));
+    const lk = await getLookups(env);
+    const byId = {};
+    for (const u of (lk.resolved && lk.resolved.usersMobileOnFile) || []) byId[u.id] = u.name;
+    const nameOfId = (x) => (x && byId[x]) || x || null;
+
+    let reps = [];
+    try { reps = listOf(await acculynx(env, '/jobs/' + id + '/representatives')); }
+    catch { reps = []; }
+
+    // Both histories: AccuLynx keeps a lead-side and a job-side log and does
+    // not say which records an assignment, so ask for both and let the answer
+    // show up wherever it lives. createdBy carries only an id, hence the map.
+    const hist = async (path) => {
+      try {
+        const r = await acculynx(env, path + '?includes=createdBy');
+        return (r && r.items ? r.items : listOf(r)).map((h) => ({
+          date: h.date, action: h.action,
+          by: nameOfId(h.createdBy && h.createdBy.id),
+        }));
+      } catch (e) { return { error: (e && e.message || '').slice(0, 200) }; }
+    };
     return json({
       ok: true,
       jobId: id,
       assigned: reps.length > 0,
-      representatives: reps.map((r) => ({ type: r.type, userId: r.user && r.user.id })),
+      representatives: reps.map((r) => ({ type: r.type, user: nameOfId(r.user && r.user.id) })),
+      jobHistory: await hist('/jobs/' + id + '/history'),
+      leadHistory: await hist('/leads/' + id + '/history'),
     });
   } catch (e) {
     return json({ ok: true, jobId: id, assigned: false, error: e && e.message });

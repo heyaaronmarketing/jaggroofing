@@ -1440,8 +1440,13 @@ async function handleLead(request, env, ctx) {
   }
 
   const { firstName, lastName } = splitName(name);
+  let fromSlug = null;
+  try {
+    fromSlug = new URLSearchParams(String(body.utm || '').replace(/^\?/, '')).get('rtw_pid');
+  } catch { /* ignore */ }
   const noteLines = [
     'Submitted from the JAGG estimate landing page.',
+    fromSlug ? 'Facebook post: ' + fromSlug : '',
     service ? 'Service requested: ' + service : 'Service requested: (not specified)',
     body.pageUrl ? 'Page: ' + body.pageUrl : '',
     body.referrer ? 'Referrer: ' + body.referrer : '',
@@ -1457,10 +1462,18 @@ async function handleLead(request, env, ctx) {
     const national = phoneDigits.length > 10 ? phoneDigits.slice(-10) : phoneDigits;
     const phoneOk = /^\d{10}$/.test(national);
 
+    // A number we cannot attach as a phone entry must be impossible to miss.
+    // It used to be appended to the end of the note, below the referrer and
+    // the query string, which is where our one lead's number went.
+    const rawPhone = String(body.phone || '').trim();
+    const phoneNote = phoneOk ? '' :
+      ('*** PHONE NOT ATTACHED - CALL THIS NUMBER: ' +
+       (rawPhone || '(none entered)') + ' ***\n' +
+       (body.dialCode ? 'Country dial code: +' + String(body.dialCode) + '\n' : ''));
     const contactBody = {
       firstName,
       lastName,
-      note: notes + (phoneOk ? '' : '\nPhone as entered: ' + String(body.phone || '')),
+      note: phoneNote + notes,
       phoneNumbers: phoneOk
         ? [{ number: national, primary: true, type: 'Mobile', hasTextingAvailable: true }]
         : [],
@@ -1478,9 +1491,11 @@ async function handleLead(request, env, ctx) {
 
     const jobBody = {
       contact: { id: contactId },
+      // The same warning on the job, because that is the record Jacob opens.
+      // The phone lives on the contact and is easy to miss from here.
       locationAddress: { street1, city, state, country: 'US', zipCode: zip },
       priority: 'Normal',
-      notes,
+      notes: phoneNote + notes,
     };
     if (lookups.leadSourceId) jobBody.leadSource = { id: lookups.leadSourceId };
     const trades = tradeIdsFor(service, lookups.tradeByName);
@@ -1492,18 +1507,41 @@ async function handleLead(request, env, ctx) {
     // Record the lead locally too. The form knows which post produced it; by
     // the time it reaches AccuLynx that is buried in a free-text note, so this
     // is the only place the attribution is cheap and certain.
+    // Keep the whole submission. Our one lead reached AccuLynx without its
+    // phone number and there was nowhere else to look, because this row held
+    // only a job id, a town and a trade. The wide insert needs migration 0006;
+    // until that has run it fails and the narrow one still records the lead,
+    // so this ships safely ahead of the migration.
     if (env.DB && jobId) {
       const now = new Date();
-      let slug = null;
-      try { slug = new URLSearchParams(String(body.utm || '').replace(/^\?/, '')).get('rtw_pid'); } catch { /* ignore */ }
-      ctx.waitUntil(env.DB.prepare(
+      const iso = now.toISOString(), day = localDay(now);
+      const src = env.LEAD_SOURCE_NAME || null;
+      const wide = env.DB.prepare(
+        `INSERT OR REPLACE INTO leads
+           (job_id, created, day, lead_source, slug, town, trade, synced_at,
+            name, phone, email, street1, state, zip, phone_to_crm)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(String(jobId), iso, day, src, fromSlug, city || null, service || null, iso,
+              name || null, rawPhone || null, email || null,
+              street1 || null, state || null, zip || null, phoneOk ? 1 : 0);
+      const narrow = env.DB.prepare(
         `INSERT OR REPLACE INTO leads
            (job_id, created, day, lead_source, slug, town, trade, synced_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(String(jobId), now.toISOString(), localDay(now),
-              env.LEAD_SOURCE_NAME || null, slug, city || null, service || null,
-              now.toISOString())
-        .run().catch((e) => console.error('lead insert failed', e && e.message)));
+        .bind(String(jobId), iso, day, src, fromSlug, city || null, service || null, iso);
+      ctx.waitUntil(wide.run().catch(() => narrow.run())
+        .catch((e) => console.error('lead insert failed', e && e.message)));
+    }
+
+    // A lead we cannot ring is barely a lead. Say so immediately rather than
+    // letting it be found ten days later.
+    if (!phoneOk) {
+      ctx.waitUntil(notifyFallback(
+        env, body,
+        'Lead CREATED in AccuLynx (job ' + jobId + ') but the phone number could ' +
+        'not be attached to the contact: ' + (rawPhone ? rawPhone.replace(/\d/g, 'x').length +
+        ' characters entered, not a 10-digit US number' : 'nothing entered') +
+        '. The number is in the note on both records.'));
     }
 
     return json({ ok: true, jobId });

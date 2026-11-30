@@ -136,8 +136,15 @@
     var name = $('name').value.trim();
     showErr('name', !name); if (!name) ok = false;
 
+    // A US or Canadian number is ten digits or it is not a number we can ring.
+    // The worker only attaches a phone to the AccuLynx contact when it has
+    // exactly ten, so anything shorter used to be accepted here, accepted
+    // there, and then quietly dropped -- the lead arriving with no way to call
+    // it back. Stop it while the person is still on the page and can fix it.
     var digits = phone.value.replace(/\D/g, '');
-    var badPhone = digits.length < 7;
+    var usPhone = (countrySel.selectedOptions[0] || {}).dataset
+                  && countrySel.selectedOptions[0].dataset.dial === '1';
+    var badPhone = usPhone ? digits.length !== 10 : digits.length < 7;
     showErr('phone', badPhone); if (badPhone) ok = false;
 
     var email = $('email').value.trim();
@@ -185,7 +192,10 @@
   var CHECK = {
     2: function () { return !!$('name').value.trim() || (showErr('name', true), false); },
     3: function () {
-      var bad = phone.value.replace(/\D/g, '').length < 7;
+      var d2 = phone.value.replace(/\D/g, '');
+      var us2 = (countrySel.selectedOptions[0] || {}).dataset
+                && countrySel.selectedOptions[0].dataset.dial === '1';
+      var bad = us2 ? d2.length !== 10 : d2.length < 7;
       showErr('phone', bad); return !bad;
     },
     4: function () {

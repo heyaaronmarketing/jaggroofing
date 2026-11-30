@@ -1533,19 +1533,11 @@ async function handleLead(request, env, ctx) {
         .catch((e) => console.error('lead insert failed', e && e.message)));
     }
 
-    // Tell the reps before anything else. Everything after this is bookkeeping.
-    {
-      const d = {
-        name, firstName, lastName, phone: rawPhone, phoneDigits, phoneOk,
-        email, street1, city, state, zip, service, jobId,
-        origin: leadOrigin(fromSlug),
-        submittedLabel: new Date().toLocaleTimeString('en-US', {
-          hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York',
-        }) + ' ET (' + minutesAgo(new Date().toISOString()) + ')',
-      };
-      ctx.waitUntil(notifyLead(env, d));
-      ctx.waitUntil(textLead(env, d));
-    }
+    // Rep notification is AccuLynx's job, not ours (Aaron, 2026-11-30). We
+    // had email and SMS senders here; they are gone so nothing can double-fire
+    // if a secret is ever set. notifyFallback below stays: it only runs when
+    // AccuLynx itself failed, which is exactly when AccuLynx cannot notify
+    // anyone.
 
     // A lead we cannot ring is barely a lead. Say so immediately rather than
     // letting it be found ten days later.
@@ -1564,134 +1556,6 @@ async function handleLead(request, env, ctx) {
     // Never lose the lead because the CRM is down.
     ctx.waitUntil(notifyFallback(env, body, err && err.message));
     return json({ ok: false, error: 'CRM submission failed' }, 502);
-  }
-}
-
-/* ------------------------------------------------- rep lead notifications
-
-   Fired the instant AccuLynx returns a job id, not on a cron. Contact rates
-   fall away fast, and a rep who has to open a CRM to find a phone number is a
-   rep who calls later than one who can tap the notification.
-
-   Every field below comes from the form payload as it is actually sent --
-   name, phone, email, street1, city, state, zip, service -- plus the slug in
-   the utm, which is the only place the post and group live. Nothing is
-   invented: if a value is absent the line is left out rather than guessed.
-
-   Both senders are inert until their secrets exist, so this ships safely
-   before the addresses and numbers are set:
-     REP_EMAILS   comma-separated, e.g. "jacob@...,sales@..."
-     REP_SMS      comma-separated E.164, e.g. "+16315550142,+16315550143"
-     TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM
-*/
-
-function leadOrigin(slug) {
-  const e = slug && LINKS[slug];
-  if (!e) return null;
-  return { group: e.group || null, post: e.post || null };
-}
-
-function minutesAgo(iso) {
-  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  return m <= 1 ? 'just now' : m + ' min ago';
-}
-
-function escHtml(v) {
-  return String(v == null ? '' : v)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-async function notifyLead(env, d) {
-  const to = String(env.REP_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!env.RESEND_API_KEY || !to.length) return;
-
-  // "NY 11946", not "NY, 11946" -- state and zip are one unit in a US address.
-  const region = [d.state, d.zip].filter(Boolean).join(' ');
-  const where = [d.street1, d.city, region].filter(Boolean).join(', ');
-  const from = d.origin
-    ? escHtml(d.origin.group) + ' on Facebook' +
-      (d.origin.post ? ' &mdash; &ldquo;' + escHtml(d.origin.post) + '&rdquo;' : '')
-    : null;
-
-  const subject = d.phoneOk
-    ? 'New JAGG lead \u00b7 ' + (d.city || 'no city') + ' \u00b7 ' +
-      (d.service || 'service not given') + ' \u2014 call ' + (d.firstName || 'them') + ' now'
-    : 'JAGG lead with a BAD PHONE \u00b7 ' + (d.city || 'no city') + ' \u00b7 ' +
-      (d.service || 'service not given') + ' \u2014 number in the body';
-
-  const row = (k, v) => v ? '<tr><td style="padding:3px 14px 3px 0;color:#667">' + k +
-    '</td><td style="padding:3px 0"><b>' + v + '</b></td></tr>' : '';
-
-  const head = d.phoneOk
-    ? '<p style="font-size:17px;margin:0 0 14px"><b>' + escHtml(d.name) +
-      '</b> just asked for an estimate.</p>' +
-      '<p style="font-size:24px;margin:0 0 16px"><a href="tel:' + escHtml(d.phoneDigits) +
-      '" style="color:#f63f0a;text-decoration:none"><b>' + escHtml(d.phone) + '</b></a></p>'
-    : '<p style="font-size:17px;margin:0 0 10px"><b>' + escHtml(d.name) +
-      '</b> asked for an estimate, but what they typed is not a valid ten-digit ' +
-      'number, so AccuLynx has no phone on the contact.</p>' +
-      '<p style="font-size:20px;margin:0 0 6px">They typed: <b>' +
-      escHtml(d.phone || '(nothing)') + '</b></p>' +
-      '<p style="margin:0 0 16px;color:#667">Try it as typed. If it fails, email them ' +
-      '&mdash; the address was validated.</p>';
-
-  const html = head + '<table cellpadding="0" cellspacing="0" style="font-size:15px">' +
-    row('Wants', escHtml(d.service)) +
-    row('Address', escHtml(where)) +
-    row('Email', escHtml(d.email)) +
-    row('Submitted', escHtml(d.submittedLabel)) +
-    row('Came from', from) +
-    row('AccuLynx job', escHtml(d.jobId)) +
-    '</table>' +
-    (d.origin ? '<p style="font-size:14px;color:#667;margin:16px 0 0">Opener: ' +
-      '&ldquo;Hi ' + escHtml(d.firstName) + ', it&rsquo;s [name] from JAGG &mdash; you saw our ' +
-      'post in ' + escHtml(d.origin.group) + ' and asked about ' +
-      escHtml(String(d.service || 'your roof').toLowerCase()) + '.&rdquo;</p>' : '');
-
-  try {
-    await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        from: env.NOTIFY_FROM || 'JAGG Estimates <leads@jaggroofingsidingandwindows.com>',
-        to, subject, html,
-      }),
-    });
-  } catch (e) {
-    console.error('rep email failed', e && e.message);
-  }
-}
-
-async function textLead(env, d) {
-  const to = String(env.REP_SMS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!to.length || !env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !env.TWILIO_FROM) return;
-
-  // Under 160 characters or the carrier splits it and the halves can arrive
-  // out of order. Surname is an initial for that reason, not for privacy.
-  const initial = d.lastName && d.lastName !== d.firstName ? ' ' + d.lastName[0] : '';
-  const src = d.origin ? ' From the ' + d.origin.group + ' FB post.' : '';
-  const body = (d.phoneOk
-    ? 'JAGG lead: ' + d.firstName + initial + ', ' + (d.city || '?') + ' \u2014 ' +
-      (d.service || 'service not given') + '. ' + d.phone + ' \u2014 tap to call.' +
-      src + ' Expecting a call today.'
-    : 'JAGG lead, BAD PHONE: ' + d.firstName + initial + ', ' + (d.city || '?') + ' \u2014 ' +
-      (d.service || 'service not given') + '. They typed ' + (d.phone || 'nothing') +
-      '. Email ' + (d.email || 'none given') + '. Details in AccuLynx.'
-  ).slice(0, 320);
-
-  const url = 'https://api.twilio.com/2010-04-01/Accounts/' +
-    env.TWILIO_ACCOUNT_SID + '/Messages.json';
-  const auth = 'Basic ' + btoa(env.TWILIO_ACCOUNT_SID + ':' + env.TWILIO_AUTH_TOKEN);
-  for (const number of to) {
-    try {
-      await fetch(url, {
-        method: 'POST',
-        headers: { authorization: auth, 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ To: number, From: env.TWILIO_FROM, Body: body }),
-      });
-    } catch (e) {
-      console.error('rep text failed for ' + number, e && e.message);
-    }
   }
 }
 

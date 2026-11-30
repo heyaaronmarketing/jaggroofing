@@ -22,6 +22,13 @@ const ACCULYNX = 'https://api.acculynx.com/api/v2';
 
 // Account-specific lookup ids, resolved once per isolate.
 let lookupCache = null;
+// Cached per isolate, which used to mean forever. JAGG adding a trade type in
+// Trade Manager would then have no effect here until the worker happened to
+// redeploy -- the setting would look applied and quietly not be. Ten minutes
+// is long enough to spare the API on a burst and short enough that a settings
+// change lands while somebody is still watching for it.
+let lookupCacheAt = 0;
+const LOOKUP_TTL_MS = 10 * 60 * 1000;
 
 export default {
   async fetch(request, env, ctx) {
@@ -194,7 +201,7 @@ function nameOf(row) {
 }
 
 async function getLookups(env) {
-  if (lookupCache) return lookupCache;
+  if (lookupCache && Date.now() - lookupCacheAt < LOOKUP_TTL_MS) return lookupCache;
 
   let usersErr = null;
   const wantLeadSource = (env.LEAD_SOURCE_NAME || 'Website').toLowerCase();
@@ -274,6 +281,7 @@ async function getLookups(env) {
       want + '". Available: ' + users.map(userLabel).join(' | '));
   }
 
+  lookupCacheAt = Date.now();
   lookupCache = {
     contactTypeId: contactType ? contactType.id : null,
     leadSourceId: leadSource ? leadSource.id : null,

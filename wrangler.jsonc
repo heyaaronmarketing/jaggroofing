@@ -25,6 +25,10 @@
   ],
   "vars": {
     "LEAD_SOURCE_NAME": "Hey Aaron",
+    // Sales owners for inbound form leads, round robin in this order.
+    // Matched by name against active AccuLynx users; a name that does not
+    // match is logged and skipped, never guessed.
+    "SALES_OWNERS": "Alicia Giannelli,Christine Demma",
     "CONTACT_TYPE_NAME": "Customer"
   }
 }

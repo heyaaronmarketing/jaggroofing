@@ -199,10 +199,14 @@ async function getLookups(env) {
   const wantLeadSource = (env.LEAD_SOURCE_NAME || 'Website').toLowerCase();
   const wantContactType = (env.CONTACT_TYPE_NAME || 'Customer').toLowerCase();
 
-  const [contactTypes, leadSources, tradeTypes] = await Promise.all([
+  const [contactTypes, leadSources, tradeTypes, users] = await Promise.all([
     acculynx(env, '/contacts/contact-types').then(listOf).catch(() => []),
     acculynx(env, '/company-settings/leads/lead-sources').then(listOf).catch(() => []),
     acculynx(env, '/company-settings/job-file-settings/trade-types').then(listOf).catch(() => []),
+    // Active company users, for assigning a sales owner. AccuLynx's own guide
+    // is explicit that a rep is assigned by Company User UUID and never by
+    // name, so we resolve the names in SALES_OWNERS to ids here, once.
+    acculynx(env, '/users?pageSize=200').then(listOf).catch(() => []),
   ]);
 
   // Exact match first, then a contains match. Deliberately NO "just take the
@@ -228,6 +232,24 @@ async function getLookups(env) {
   const tradeByName = {};
   for (const t of tradeTypes) tradeByName[nameOf(t).toLowerCase()] = t.id;
 
+  // Sales owners, in the order they are named, because leads are handed out
+  // round robin and the order decides who gets the odd one. A name that does
+  // not match any active user is dropped with a loud log rather than guessed:
+  // assigning a lead to the wrong rep is worse than leaving it unassigned,
+  // because the wrong rep's phone rings and the right one's does not.
+  const userLabel = (u) => String(
+    u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' ') || '').trim();
+  const wantOwners = String(env.SALES_OWNERS || '')
+    .split(',').map((x) => x.trim()).filter(Boolean);
+  const salesOwners = [];
+  for (const want of wantOwners) {
+    const u = users.find((x) => userLabel(x).toLowerCase() === want.toLowerCase()) ||
+              users.find((x) => userLabel(x).toLowerCase().includes(want.toLowerCase()));
+    if (u && u.id) salesOwners.push({ id: u.id, name: userLabel(u) });
+    else console.error('SALES OWNER NOT FOUND: no active AccuLynx user matches "' +
+      want + '". Available: ' + users.map(userLabel).join(' | '));
+  }
+
   lookupCache = {
     contactTypeId: contactType ? contactType.id : null,
     leadSourceId: leadSource ? leadSource.id : null,
@@ -240,7 +262,11 @@ async function getLookups(env) {
       availableTradeTypes: tradeTypes.map(nameOf),
     },
     tradeByName,
+    salesOwners,
   };
+  lookupCache.resolved.salesOwnersWanted = wantOwners;
+  lookupCache.resolved.salesOwnersMatched = salesOwners.map((o) => o.name);
+  lookupCache.resolved.availableUsers = users.map(userLabel);
   return lookupCache;
 }
 
@@ -1531,6 +1557,35 @@ async function handleLead(request, env, ctx) {
         .bind(String(jobId), iso, day, src, fromSlug, city || null, service || null, iso);
       ctx.waitUntil(wide.run().catch(() => narrow.run())
         .catch((e) => console.error('lead insert failed', e && e.message)));
+    }
+
+    // Assign a sales owner. AccuLynx's only lead trigger is "WHEN the lead is
+    // assigned", and a job created through the API arrives unassigned -- so
+    // without this the rep notifications can never fire before a human has
+    // already opened the lead, which is after the moment an alert is worth
+    // anything. Two reps, round robin on the lead count so neither gets the
+    // whole week. A failure here must never cost the lead: the job already
+    // exists and is findable, it is just sitting unassigned.
+    if (jobId) {
+      ctx.waitUntil((async () => {
+        try {
+          const owners = (await getLookups(env)).salesOwners || [];
+          if (!owners.length) return;
+          let n = 0;
+          if (env.DB) {
+            const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM leads').first();
+            n = (row && row.n) || 0;
+          }
+          const owner = owners[n % owners.length];
+          const res = await acculynx(env, '/jobs/' + jobId + '/representatives/sales-owner', {
+            method: 'POST',
+            body: JSON.stringify({ id: owner.id }),
+          });
+          console.log('assigned job ' + jobId + ' to ' + owner.name, res === undefined ? '' : res);
+        } catch (e) {
+          console.error('sales owner assignment failed for job ' + jobId, e && e.message);
+        }
+      })());
     }
 
     // Rep notification is AccuLynx's job, not ours (Aaron, 2026-11-30). We

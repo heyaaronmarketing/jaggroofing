@@ -56,6 +56,7 @@ export default {
 
     if (url.pathname === '/api/geo') return handleGeo(url);
     if (url.pathname === '/api/lookups') return handleLookups(url, env);
+    if (url.pathname === '/api/job-owner') return handleJobOwner(url, env);
     if (url.pathname === '/api/lead-source-report') return handleLeadSourceReport(url, env);
     if (url.pathname === '/api/sync-leads') return handleSyncLeads(url, env);
     if (url.pathname === '/api/schedule') return handleSchedule(request, env);
@@ -324,6 +325,33 @@ function tradeIdsFor(service, tradeByName) {
   // "Other" / free text has no matching trade type — leave it off the job and
   // let the note carry the detail.
   return [];
+}
+
+/* ------------------------------------------------ one job's sales owner
+
+   Settles the only question that matters when an automation does not fire:
+   did OUR assignment land, or is the problem on the AccuLynx side? Read only,
+   token gated, one job at a time.
+*/
+async function handleJobOwner(url, env) {
+  const token = url.searchParams.get('token') || '';
+  if (!env.DIAG_TOKEN || token !== env.DIAG_TOKEN) return json({ ok: false, error: 'Not found' }, 404);
+  const id = (url.searchParams.get('id') || '').trim();
+  if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
+  try {
+    const owner = await acculynx(env, '/jobs/' + id + '/representatives/sales-owner');
+    const u = owner && (owner.user || owner);
+    return json({
+      ok: true,
+      jobId: id,
+      assigned: Boolean(owner),
+      owner: u ? (u.displayName ||
+        [u.firstName, u.lastName].filter(Boolean).join(' ') || null) : null,
+      raw: owner,
+    });
+  } catch (e) {
+    return json({ ok: true, jobId: id, assigned: false, error: e && e.message });
+  }
 }
 
 /* --------------------------------------------------- lookup diagnostics */

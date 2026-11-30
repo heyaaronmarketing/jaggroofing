@@ -28,7 +28,12 @@
     // Sales owners for inbound form leads, round robin in this order.
     // Matched by name against active AccuLynx users; a name that does not
     // match is logged and skipped, never guessed.
-    "SALES_OWNERS": "Alicia Giannelli,Christine Demma",
+    // TESTING, 2026-11-30: every lead assigns to Aaron so every lead fires the
+    // automation and he can watch it work end to end. Both AccuLynx actions are
+    // pointed at him only while this is true.
+    // REVERT to "Alicia Giannelli,Christine Demma" when testing is done --
+    // that one line is the whole switch back to the live rotation.
+    "SALES_OWNERS": "Aaron Phillips",
     // Submissions from a ?qa=1 page go here instead, so a test never takes a
     // rep's turn in the rotation and a real lead never lands on the tester.
     "TEST_SALES_OWNER": "Aaron Phillips",

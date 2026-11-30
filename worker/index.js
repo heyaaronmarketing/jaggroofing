@@ -300,6 +300,17 @@ async function getLookups(env) {
   lookupCache.resolved.salesOwnersWanted = wantOwners;
   lookupCache.resolved.salesOwnersMatched = salesOwners.map((o) => o.name);
   lookupCache.resolved.availableUsers = users.map(userLabel);
+  // Whether each user can actually be texted. AccuLynx logs a text action as
+  // SUCCESS whether or not every recipient had a number to send to, so a rep
+  // with no mobile on their profile is invisible until somebody notices they
+  // never get alerts. Presence only -- the numbers themselves are JAGG staff
+  // personal data and have no business being in a diagnostic readout.
+  lookupCache.resolved.usersMobileOnFile = users.map((u) => ({
+    name: userLabel(u),
+    mobile: Boolean(u.mobilePhone),
+    phone: Boolean(u.phone),
+    email: Boolean(u.email),
+  }));
   lookupCache.resolved.usersError = usersErr;
   lookupCache.resolved.testOwnerWanted = wantTest || null;
   lookupCache.resolved.testOwnerMatched = testOwner ? testOwner.name : null;

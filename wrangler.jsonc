@@ -28,13 +28,14 @@
     // Sales owners for inbound form leads, round robin in this order.
     // Matched by name against active AccuLynx users; a name that does not
     // match is logged and skipped, never guessed.
-    // Live rotation, round robin in this order. Aaron is in it at his request
-    // so a third of inbound lands with him and he sees the campaign's leads
-    // first hand, not only in a report.
+    // One owner, no rotation: Christine takes every form lead (Aaron, 30 Nov).
+    // Notification is separate -- Alicia and Aaron are on the Send To list of
+    // the AccuLynx automations, which is what decides who hears about a lead.
+    // Assignment only exists to fire the trigger.
     //
-    // Matched by name with whitespace collapsed, because AccuLynx stores
-    // "Christine  Demma" with two spaces.
-    "SALES_OWNERS": "Alicia Giannelli,Christine  Demma,Aaron Phillips",
+    // The name is written with the two spaces AccuLynx stores; the matcher
+    // collapses whitespace on both sides, so either spelling resolves.
+    "SALES_OWNERS": "Christine  Demma",
     // Submissions from a ?qa=1 page go here instead, so a test never takes a
     // rep's turn in the rotation and a real lead never lands on the tester.
     "TEST_SALES_OWNER": "Aaron Phillips",

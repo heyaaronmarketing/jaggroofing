@@ -196,6 +196,7 @@ function nameOf(row) {
 async function getLookups(env) {
   if (lookupCache) return lookupCache;
 
+  let usersErr = null;
   const wantLeadSource = (env.LEAD_SOURCE_NAME || 'Website').toLowerCase();
   const wantContactType = (env.CONTACT_TYPE_NAME || 'Customer').toLowerCase();
 
@@ -206,7 +207,11 @@ async function getLookups(env) {
     // Active company users, for assigning a sales owner. AccuLynx's own guide
     // is explicit that a rep is assigned by Company User UUID and never by
     // name, so we resolve the names in SALES_OWNERS to ids here, once.
-    acculynx(env, '/users?pageSize=200').then(listOf).catch(() => []),
+    // No query parameters: pageSize/pageStartIndex are optional and the
+    // default is active users, which is what we want. The error is captured
+    // rather than swallowed -- an empty user list and a 403 look identical
+    // from the outside, and that cost a test submission.
+    acculynx(env, '/users').then(listOf).catch((e) => { usersErr = e && e.message; return []; }),
   ]);
 
   // Exact match first, then a contains match. Deliberately NO "just take the
@@ -278,6 +283,7 @@ async function getLookups(env) {
   lookupCache.resolved.salesOwnersWanted = wantOwners;
   lookupCache.resolved.salesOwnersMatched = salesOwners.map((o) => o.name);
   lookupCache.resolved.availableUsers = users.map(userLabel);
+  lookupCache.resolved.usersError = usersErr;
   lookupCache.resolved.testOwnerWanted = wantTest || null;
   lookupCache.resolved.testOwnerMatched = testOwner ? testOwner.name : null;
   return lookupCache;

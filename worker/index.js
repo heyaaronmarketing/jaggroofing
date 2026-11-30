@@ -242,11 +242,20 @@ async function getLookups(env) {
   // not match any active user is dropped with a loud log rather than guessed:
   // assigning a lead to the wrong rep is worse than leaving it unassigned,
   // because the wrong rep's phone rings and the right one's does not.
-  const userLabel = (u) => String(
-    u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' ') || '').trim();
-  const findUser = (want) =>
-    users.find((x) => userLabel(x).toLowerCase() === want.toLowerCase()) ||
-    users.find((x) => userLabel(x).toLowerCase().includes(want.toLowerCase())) || null;
+  // AccuLynx display names are not clean: this company has "Christine  Demma"
+  // and "Douglas  Carbajal" with two spaces. Matching on the raw string means
+  // "Christine Demma" in SALES_OWNERS silently finds nobody, the lead goes
+  // unassigned, and the automation never fires -- the exact failure we have
+  // just spent an afternoon on, waiting to happen again the moment the live
+  // rotation is restored. Collapse runs of whitespace on both sides.
+  const squash = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+  const userLabel = (u) => squash(
+    u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' '));
+  const findUser = (want) => {
+    const w = squash(want).toLowerCase();
+    return users.find((x) => userLabel(x).toLowerCase() === w) ||
+           users.find((x) => userLabel(x).toLowerCase().includes(w)) || null;
+  };
   const wantTest = String(env.TEST_SALES_OWNER || '').trim();
   const tu = wantTest ? findUser(wantTest) : null;
   if (wantTest && !tu) {

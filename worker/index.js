@@ -239,12 +239,22 @@ async function getLookups(env) {
   // because the wrong rep's phone rings and the right one's does not.
   const userLabel = (u) => String(
     u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' ') || '').trim();
+  const findUser = (want) =>
+    users.find((x) => userLabel(x).toLowerCase() === want.toLowerCase()) ||
+    users.find((x) => userLabel(x).toLowerCase().includes(want.toLowerCase())) || null;
+  const wantTest = String(env.TEST_SALES_OWNER || '').trim();
+  const tu = wantTest ? findUser(wantTest) : null;
+  if (wantTest && !tu) {
+    console.error('TEST SALES OWNER NOT FOUND: no active AccuLynx user matches "' +
+      wantTest + '". Available: ' + users.map(userLabel).join(' | '));
+  }
+  const testOwner = tu && tu.id ? { id: tu.id, name: userLabel(tu) } : null;
+
   const wantOwners = String(env.SALES_OWNERS || '')
     .split(',').map((x) => x.trim()).filter(Boolean);
   const salesOwners = [];
   for (const want of wantOwners) {
-    const u = users.find((x) => userLabel(x).toLowerCase() === want.toLowerCase()) ||
-              users.find((x) => userLabel(x).toLowerCase().includes(want.toLowerCase()));
+    const u = findUser(want);
     if (u && u.id) salesOwners.push({ id: u.id, name: userLabel(u) });
     else console.error('SALES OWNER NOT FOUND: no active AccuLynx user matches "' +
       want + '". Available: ' + users.map(userLabel).join(' | '));
@@ -263,10 +273,13 @@ async function getLookups(env) {
     },
     tradeByName,
     salesOwners,
+    testOwner,
   };
   lookupCache.resolved.salesOwnersWanted = wantOwners;
   lookupCache.resolved.salesOwnersMatched = salesOwners.map((o) => o.name);
   lookupCache.resolved.availableUsers = users.map(userLabel);
+  lookupCache.resolved.testOwnerWanted = wantTest || null;
+  lookupCache.resolved.testOwnerMatched = testOwner ? testOwner.name : null;
   return lookupCache;
 }
 
@@ -1569,19 +1582,30 @@ async function handleLead(request, env, ctx) {
     if (jobId) {
       ctx.waitUntil((async () => {
         try {
-          const owners = (await getLookups(env)).salesOwners || [];
-          if (!owners.length) return;
-          let n = 0;
-          if (env.DB) {
-            const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM leads').first();
-            n = (row && row.n) || 0;
+          const lk = await getLookups(env);
+          // A submission from a ?qa=1 page is one of ours. It routes to the
+          // test owner instead of joining the rotation, so a test does not
+          // take a real rep's turn and a real lead never lands on the tester.
+          // Putting the tester in SALES_OWNERS would have sent one live lead
+          // in three to somebody who is not selling.
+          const isTest = /[?&]qa=1\b/.test(String(body.utm || '') + String(body.pageUrl || ''));
+          let owner = isTest ? lk.testOwner : null;
+          if (!owner) {
+            const owners = lk.salesOwners || [];
+            if (!owners.length) return;
+            let n = 0;
+            if (env.DB) {
+              const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM leads').first();
+              n = (row && row.n) || 0;
+            }
+            owner = owners[n % owners.length];
           }
-          const owner = owners[n % owners.length];
           const res = await acculynx(env, '/jobs/' + jobId + '/representatives/sales-owner', {
             method: 'POST',
             body: JSON.stringify({ id: owner.id }),
           });
-          console.log('assigned job ' + jobId + ' to ' + owner.name, res === undefined ? '' : res);
+          console.log('assigned job ' + jobId + ' to ' + owner.name +
+                      (isTest ? ' (TEST submission)' : ''), res === undefined ? '' : res);
         } catch (e) {
           console.error('sales owner assignment failed for job ' + jobId, e && e.message);
         }

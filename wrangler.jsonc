@@ -29,6 +29,9 @@
     // Matched by name against active AccuLynx users; a name that does not
     // match is logged and skipped, never guessed.
     "SALES_OWNERS": "Alicia Giannelli,Christine Demma",
+    // Submissions from a ?qa=1 page go here instead, so a test never takes a
+    // rep's turn in the rotation and a real lead never lands on the tester.
+    "TEST_SALES_OWNER": "Aaron Phillips",
     "CONTACT_TYPE_NAME": "Customer"
   }
 }

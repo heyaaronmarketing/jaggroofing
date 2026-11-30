@@ -309,6 +309,7 @@ async function getLookups(env) {
   // personal data and have no business being in a diagnostic readout.
   lookupCache.resolved.usersMobileOnFile = users.map((u) => ({
     name: userLabel(u),
+    id: u.id,
     mobile: Boolean(u.mobilePhone),
     phone: Boolean(u.phone),
     email: Boolean(u.email),

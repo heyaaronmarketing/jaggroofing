@@ -340,15 +340,12 @@ async function handleJobOwner(url, env) {
   const id = (url.searchParams.get('id') || '').trim();
   if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
   try {
-    const owner = await acculynx(env, '/jobs/' + id + '/representatives/sales-owner');
-    const u = owner && (owner.user || owner);
+    const reps = listOf(await acculynx(env, '/jobs/' + id + '/representatives'));
     return json({
       ok: true,
       jobId: id,
-      assigned: Boolean(owner),
-      owner: u ? (u.displayName ||
-        [u.firstName, u.lastName].filter(Boolean).join(' ') || null) : null,
-      raw: owner,
+      assigned: reps.length > 0,
+      representatives: reps.map((r) => ({ type: r.type, userId: r.user && r.user.id })),
     });
   } catch (e) {
     return json({ ok: true, jobId: id, assigned: false, error: e && e.message });
@@ -379,7 +376,8 @@ async function handleAssignTry(url, env) {
     return json({ ok: false, error: 'no owner resolved',
                   salesOwners: lk.salesOwners, testOwner: lk.testOwner });
   }
-  const target = ACCULYNX + '/jobs/' + id + '/representatives/sales-owner';
+  const ep = (url.searchParams.get('ep') || 'company').trim();
+  const target = ACCULYNX + '/jobs/' + id + '/representatives/' + ep;
   const r = await fetch(target, {
     method: 'POST',
     headers: {
@@ -392,7 +390,7 @@ async function handleAssignTry(url, env) {
   const text = await r.text();
   return json({
     ok: true,
-    attempted: { jobId: id, owner: owner.name, ownerId: owner.id },
+    attempted: { jobId: id, endpoint: ep, owner: owner.name, ownerId: owner.id },
     status: r.status,
     statusText: r.statusText,
     response: text.slice(0, 900) || '(empty body)',
@@ -1707,7 +1705,16 @@ async function handleLead(request, env, ctx) {
             }
             owner = owners[n % owners.length];
           }
-          const res = await acculynx(env, '/jobs/' + jobId + '/representatives/sales-owner', {
+          // representatives/company, NOT representatives/sales-owner. The two
+          // are different roles -- the type enum is CompanyRepresentative,
+          // SalesOwner, AROwner, Additional -- and AccuLynx's own guide says
+          // the sales REP is the Company Representative. Sales Owner is blocked
+          // on an unapproved job: it answers 409 "Cannot assign AR Owner or
+          // Sales Owner until Job has been Approved", and every job the API
+          // creates starts in the Lead milestone, unapproved and unassigned.
+          // That 409 is undocumented, which is why this took three test leads
+          // to find.
+          const res = await acculynx(env, '/jobs/' + jobId + '/representatives/company', {
             method: 'POST',
             body: JSON.stringify({ id: owner.id }),
           });

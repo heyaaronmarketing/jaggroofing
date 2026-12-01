@@ -40,6 +40,11 @@ input::placeholder{color:#8b949e}
 .submit{width:100%;min-height:56px;border:0;border-radius:12px;background:var(--accent);
  color:#fff;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:4px}
 .fine{margin:12px 0 0;text-align:center;font-size:11.5px;color:#8b949e;line-height:1.5}
+.err{margin:0 0 10px;padding:9px 12px;border-radius:9px;background:rgba(246,63,10,.14);
+ border:1px solid rgba(246,63,10,.4);color:#ffb4a0;font-size:12.5px;line-height:1.45}
+.done{text-align:center;padding:6px 2px 2px}
+.done b{display:block;font-size:19px;margin-bottom:6px}
+.done p{margin:0 0 16px;font-size:13.5px;color:var(--ink-dim);line-height:1.5}
 .offer{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(246,63,10,.12);
  border:1px solid rgba(246,63,10,.35);font-size:12.5px;text-align:center;color:var(--ink-dim)}
 </style></head><body>
@@ -61,19 +66,28 @@ input::placeholder{color:#8b949e}
 
   <div class="or">or get an estimate</div>
 
-  <span class="q">What do you need?</span>
-  <div class="tiles">
-    <button class="tile on" type="button">Roof</button>
-    <button class="tile" type="button">Siding</button>
-    <button class="tile" type="button">Windows</button>
-    <button class="tile" type="button">Not sure</button>
-  </div>
+  <div id="lead">
+    <span class="q">What do you need?</span>
+    <div class="tiles">
+      <button class="tile" type="button">Roof</button>
+      <button class="tile" type="button">Siding</button>
+      <button class="tile" type="button">Windows</button>
+      <button class="tile" type="button">Not sure</button>
+    </div>
 
-  <input type="text" placeholder="Your name" autocomplete="name">
-  <input type="tel" placeholder="Mobile number" autocomplete="tel" inputmode="tel">
-  <button class="submit" type="button">Get my free estimate</button>
-  <p class="fine">Two fields. We ask for the address on the call, not here.</p>
+    <input id="f_name" type="text" placeholder="Your name" autocomplete="name">
+    <input id="f_phone" type="tel" placeholder="Mobile number" autocomplete="tel" inputmode="tel">
+    <p class="err" id="f_err" hidden></p>
+    <button class="submit" id="f_submit" type="button">Get my free estimate</button>
+    <p class="fine">Two fields. We ask for the address on the call, not here.</p>
+  </div>
+  <div class="done" id="f_done" hidden>
+    <b>Thanks, <span class="who"></span>.</b>
+    <p>We have it. Someone will call you back today — usually within the hour.</p>
+    <a class="big call" href="tel:+16318615428">Or call now: (631) 861-5428</a>
+  </div>
 
   <p class="offer"><b>$1,000 off</b> a full roof or full siding installation booked before 15 December</p>
 </div></div>
+<script src="/review/form-lead.js"></script>
 </body></html>

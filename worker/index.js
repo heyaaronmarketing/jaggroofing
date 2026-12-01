@@ -1552,7 +1552,12 @@ async function handleLead(request, env, ctx) {
   const zip = String(body.zip || '').trim();
   const service = String(body.service || '').trim();
 
-  if (!name || phoneDigits.length < 7 || !street1 || !city || !state || !zip) {
+  // The short form asks for a name, a mobile number and the trade, and nothing
+  // else: JAGG take the address on the call-back, and every extra field on a
+  // phone costs leads. A name and a number are therefore the whole floor. The
+  // long form still sends a full address and still reaches AccuLynx with one.
+  const fullAddress = Boolean(street1 && city && state && zip);
+  if (!name || phoneDigits.length < 7) {
     return json({ ok: false, error: 'Missing required fields' }, 400);
   }
   if (!env.ACCULYNX_API_KEY) {
@@ -1569,6 +1574,8 @@ async function handleLead(request, env, ctx) {
     'Submitted from the JAGG estimate landing page.',
     fromSlug ? 'Facebook post: ' + fromSlug : '',
     service ? 'Service requested: ' + service : 'Service requested: (not specified)',
+    fullAddress ? '' :
+      ('*** NO ADDRESS - get it on the call back. Town given: ' + (city || '(none)') + ' ***'),
     body.pageUrl ? 'Page: ' + body.pageUrl : '',
     body.referrer ? 'Referrer: ' + body.referrer : '',
     body.utm ? 'Query: ' + body.utm : '',
@@ -1612,12 +1619,17 @@ async function handleLead(request, env, ctx) {
 
     const jobBody = {
       contact: { id: contactId },
+      priority: 'Normal',
       // The same warning on the job, because that is the record Jacob opens.
       // The phone lives on the contact and is easy to miss from here.
-      locationAddress: { street1, city, state, country: 'US', zipCode: zip },
-      priority: 'Normal',
       notes: phoneNote + notes,
     };
+    // A partial address is worse than none: it reaches AccuLynx looking
+    // authoritative and sends somebody to a town with no street. Send the
+    // address only when it is complete; the note carries the town otherwise.
+    if (fullAddress) {
+      jobBody.locationAddress = { street1, city, state, country: 'US', zipCode: zip };
+    }
     if (lookups.leadSourceId) jobBody.leadSource = { id: lookups.leadSourceId };
     const trades = tradeIdsFor(service, lookups.tradeByName);
     if (trades.length) jobBody.tradeTypes = trades;

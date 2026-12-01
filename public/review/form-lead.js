@@ -44,6 +44,11 @@
     // fires on the way out -- without this the draft of a lead already in
     // AccuLynx is written back and offered again on the next visit.
     if (sent) return;
+    var n = name ? name.value : '', ph = phone ? phone.value : '',
+        tw = town ? town.value : '';
+    // Nothing typed and nothing picked is not a draft; writing it just leaves
+    // an empty row behind on every visit.
+    if (!n && !ph && !tw && !service) { forget(); return; }
     try {
       localStorage.setItem(KEY, JSON.stringify({
         t: Date.now(),

@@ -57,8 +57,6 @@ export default {
     if (url.pathname === '/api/geo') return handleGeo(url);
     if (url.pathname === '/api/lookups') return handleLookups(url, env);
     if (url.pathname === '/api/job-owner') return handleJobOwner(url, env);
-    if (url.pathname === '/api/assign-try') return handleAssignTry(url, env);
-    if (url.pathname === '/api/edit-try') return handleEditTry(url, env);
     if (url.pathname === '/api/lead-source-report') return handleLeadSourceReport(url, env);
     if (url.pathname === '/api/sync-leads') return handleSyncLeads(url, env);
     if (url.pathname === '/api/schedule') return handleSchedule(request, env);
@@ -374,84 +372,6 @@ async function handleJobOwner(url, env) {
   } catch (e) {
     return json({ ok: true, jobId: id, assigned: false, error: e && e.message });
   }
-}
-
-/* ------------------------------------------- attempt one assignment, loudly
-
-   The lead path assigns inside waitUntil and swallows its error to a console
-   line, which needs a live tail to read. Two submissions have come back
-   unassigned with no visible reason. This runs the identical call on a job id
-   given to it and returns whatever AccuLynx says, so the failure can be read
-   directly instead of reconstructed. Token gated. Same write the lead path
-   already makes, on a job the caller names.
-*/
-async function handleAssignTry(url, env) {
-  const token = url.searchParams.get('token') || '';
-  if (!env.DIAG_TOKEN || token !== env.DIAG_TOKEN) return json({ ok: false, error: 'Not found' }, 404);
-  const id = (url.searchParams.get('id') || '').trim();
-  if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
-  const lk = await getLookups(env);
-  const who = (url.searchParams.get('who') || '').trim();
-  const owner = who
-    ? (lk.salesOwners || []).concat(lk.testOwner ? [lk.testOwner] : [])
-        .find((o) => o.name.toLowerCase().includes(who.toLowerCase()))
-    : (lk.salesOwners || [])[0] || lk.testOwner;
-  if (!owner) {
-    return json({ ok: false, error: 'no owner resolved',
-                  salesOwners: lk.salesOwners, testOwner: lk.testOwner });
-  }
-  const ep = (url.searchParams.get('ep') || 'company').trim();
-  const target = ACCULYNX + '/jobs/' + id + '/representatives/' + ep;
-  const r = await fetch(target, {
-    method: 'POST',
-    headers: {
-      authorization: 'Bearer ' + env.ACCULYNX_API_KEY,
-      accept: 'application/json',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({ id: owner.id }),
-  });
-  const text = await r.text();
-  return json({
-    ok: true,
-    attempted: { jobId: id, endpoint: ep, owner: owner.name, ownerId: owner.id },
-    status: r.status,
-    statusText: r.statusText,
-    response: text.slice(0, 900) || '(empty body)',
-  });
-}
-
-/* ------------------------------------------------- does an API edit log?
-
-   Setting the company representative through the API changes the record and
-   writes NO history entry, so the Lead Assigned automation never hears it.
-   The event that did fire it was logged as "Lead was edited." when Christine
-   opened the lead. This makes a trivial edit through the API -- the job's
-   priority -- to find out whether an API write of any kind produces that
-   event. If it does, the lead path can assign and then edit, and the whole
-   chain works inside AccuLynx with no second notifier.
-*/
-async function handleEditTry(url, env) {
-  const token = url.searchParams.get('token') || '';
-  if (!env.DIAG_TOKEN || token !== env.DIAG_TOKEN) return json({ ok: false, error: 'Not found' }, 404);
-  const id = (url.searchParams.get('id') || '').trim();
-  if (!id) return json({ ok: false, error: 'pass ?id=<jobId>' }, 400);
-  const priority = (url.searchParams.get('priority') || 'High').trim();
-  const r = await fetch(ACCULYNX + '/jobs/' + id + '/priority', {
-    method: 'PUT',
-    headers: {
-      authorization: 'Bearer ' + env.ACCULYNX_API_KEY,
-      accept: 'application/json',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({ priority }),
-  });
-  const text = await r.text();
-  return json({
-    ok: true, jobId: id, set: { priority },
-    status: r.status, statusText: r.statusText,
-    response: text.slice(0, 600) || '(empty body)',
-  });
 }
 
 /* --------------------------------------------------- lookup diagnostics */
@@ -1734,60 +1654,27 @@ async function handleLead(request, env, ctx) {
         .catch((e) => console.error('lead insert failed', e && e.message)));
     }
 
-    // Assign a sales owner. AccuLynx's only lead trigger is "WHEN the lead is
-    // assigned", and a job created through the API arrives unassigned -- so
-    // without this the rep notifications can never fire before a human has
-    // already opened the lead, which is after the moment an alert is worth
-    // anything. Two reps, round robin on the lead count so neither gets the
-    // whole week. A failure here must never cost the lead: the job already
-    // exists and is findable, it is just sitting unassigned.
-    if (jobId) {
-      ctx.waitUntil((async () => {
-        try {
-          const lk = await getLookups(env);
-          // A submission from a ?qa=1 page is one of ours. It routes to the
-          // test owner instead of joining the rotation, so a test does not
-          // take a real rep's turn and a real lead never lands on the tester.
-          // Putting the tester in SALES_OWNERS would have sent one live lead
-          // in three to somebody who is not selling.
-          const isTest = /[?&]qa=1\b/.test(String(body.utm || '') + String(body.pageUrl || ''));
-          let owner = isTest ? lk.testOwner : null;
-          if (!owner) {
-            const owners = lk.salesOwners || [];
-            if (!owners.length) return;
-            let n = 0;
-            if (env.DB) {
-              const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM leads').first();
-              n = (row && row.n) || 0;
-            }
-            owner = owners[n % owners.length];
-          }
-          // representatives/company, NOT representatives/sales-owner. The two
-          // are different roles -- the type enum is CompanyRepresentative,
-          // SalesOwner, AROwner, Additional -- and AccuLynx's own guide says
-          // the sales REP is the Company Representative. Sales Owner is blocked
-          // on an unapproved job: it answers 409 "Cannot assign AR Owner or
-          // Sales Owner until Job has been Approved", and every job the API
-          // creates starts in the Lead milestone, unapproved and unassigned.
-          // That 409 is undocumented, which is why this took three test leads
-          // to find.
-          const res = await acculynx(env, '/jobs/' + jobId + '/representatives/company', {
-            method: 'POST',
-            body: JSON.stringify({ id: owner.id }),
-          });
-          console.log('assigned job ' + jobId + ' to ' + owner.name +
-                      (isTest ? ' (TEST submission)' : ''), res === undefined ? '' : res);
-        } catch (e) {
-          console.error('sales owner assignment failed for job ' + jobId, e && e.message);
-        }
-      })());
+    // No assignment. JAGG assign leads by hand and that is deliberate, so the
+    // worker leaves ownership alone: an API-set representative writes no
+    // history entry, fires no automation, and -- because the lead then looks
+    // claimed -- stops the person who would have picked it up. We proved that
+    // on a test lead that sat silent for half an hour.
+    //
+    // Which leaves the alert to us. AccuLynx's Lead Assigned automation can
+    // only fire once somebody has already opened the lead, so it confirms what
+    // a human has seen rather than telling them to look.
+    {
+      const d = {
+        name, firstName, lastName, phone: rawPhone, phoneDigits, phoneOk,
+        email, street1, city, state, zip, service, jobId,
+        origin: leadOrigin(fromSlug),
+        submittedLabel: new Date().toLocaleTimeString('en-US', {
+          hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York',
+        }) + ' ET',
+      };
+      ctx.waitUntil(notifyLead(env, d));
+      ctx.waitUntil(textLead(env, d));
     }
-
-    // Rep notification is AccuLynx's job, not ours (Aaron, 2026-11-30). We
-    // had email and SMS senders here; they are gone so nothing can double-fire
-    // if a secret is ever set. notifyFallback below stays: it only runs when
-    // AccuLynx itself failed, which is exactly when AccuLynx cannot notify
-    // anyone.
 
     // A lead we cannot ring is barely a lead. Say so immediately rather than
     // letting it be found ten days later.
@@ -1806,6 +1693,134 @@ async function handleLead(request, env, ctx) {
     // Never lose the lead because the CRM is down.
     ctx.waitUntil(notifyFallback(env, body, err && err.message));
     return json({ ok: false, error: 'CRM submission failed' }, 502);
+  }
+}
+
+/* ------------------------------------------------- rep lead notifications
+
+   Fired the instant AccuLynx returns a job id, not on a cron. Contact rates
+   fall away fast, and a rep who has to open a CRM to find a phone number is a
+   rep who calls later than one who can tap the notification.
+
+   Every field below comes from the form payload as it is actually sent --
+   name, phone, email, street1, city, state, zip, service -- plus the slug in
+   the utm, which is the only place the post and group live. Nothing is
+   invented: if a value is absent the line is left out rather than guessed.
+
+   Both senders are inert until their secrets exist, so this ships safely
+   before the addresses and numbers are set:
+     REP_EMAILS   comma-separated, e.g. "jacob@...,sales@..."
+     REP_SMS      comma-separated E.164, e.g. "+16315550142,+16315550143"
+     TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM
+*/
+
+function leadOrigin(slug) {
+  const e = slug && LINKS[slug];
+  if (!e) return null;
+  return { group: e.group || null, post: e.post || null };
+}
+
+function minutesAgo(iso) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  return m <= 1 ? 'just now' : m + ' min ago';
+}
+
+function escHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function notifyLead(env, d) {
+  const to = String(env.REP_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!env.RESEND_API_KEY || !to.length) return;
+
+  // "NY 11946", not "NY, 11946" -- state and zip are one unit in a US address.
+  const region = [d.state, d.zip].filter(Boolean).join(' ');
+  const where = [d.street1, d.city, region].filter(Boolean).join(', ');
+  const from = d.origin
+    ? escHtml(d.origin.group) + ' on Facebook' +
+      (d.origin.post ? ' &mdash; &ldquo;' + escHtml(d.origin.post) + '&rdquo;' : '')
+    : null;
+
+  const subject = d.phoneOk
+    ? 'New JAGG lead \u00b7 ' + (d.city || 'no city') + ' \u00b7 ' +
+      (d.service || 'service not given') + ' \u2014 call ' + (d.firstName || 'them') + ' now'
+    : 'JAGG lead with a BAD PHONE \u00b7 ' + (d.city || 'no city') + ' \u00b7 ' +
+      (d.service || 'service not given') + ' \u2014 number in the body';
+
+  const row = (k, v) => v ? '<tr><td style="padding:3px 14px 3px 0;color:#667">' + k +
+    '</td><td style="padding:3px 0"><b>' + v + '</b></td></tr>' : '';
+
+  const head = d.phoneOk
+    ? '<p style="font-size:17px;margin:0 0 14px"><b>' + escHtml(d.name) +
+      '</b> just asked for an estimate.</p>' +
+      '<p style="font-size:24px;margin:0 0 16px"><a href="tel:' + escHtml(d.phoneDigits) +
+      '" style="color:#f63f0a;text-decoration:none"><b>' + escHtml(d.phone) + '</b></a></p>'
+    : '<p style="font-size:17px;margin:0 0 10px"><b>' + escHtml(d.name) +
+      '</b> asked for an estimate, but what they typed is not a valid ten-digit ' +
+      'number, so AccuLynx has no phone on the contact.</p>' +
+      '<p style="font-size:20px;margin:0 0 6px">They typed: <b>' +
+      escHtml(d.phone || '(nothing)') + '</b></p>' +
+      '<p style="margin:0 0 16px;color:#667">Try it as typed. If it fails, email them ' +
+      '&mdash; the address was validated.</p>';
+
+  const html = head + '<table cellpadding="0" cellspacing="0" style="font-size:15px">' +
+    row('Wants', escHtml(d.service)) +
+    row('Address', escHtml(where)) +
+    row('Email', escHtml(d.email)) +
+    row('Submitted', escHtml(d.submittedLabel)) +
+    row('Came from', from) +
+    row('AccuLynx job', escHtml(d.jobId)) +
+    '</table>' +
+    (d.origin ? '<p style="font-size:14px;color:#667;margin:16px 0 0">Opener: ' +
+      '&ldquo;Hi ' + escHtml(d.firstName) + ', it&rsquo;s [name] from JAGG &mdash; you saw our ' +
+      'post in ' + escHtml(d.origin.group) + ' and asked about ' +
+      escHtml(String(d.service || 'your roof').toLowerCase()) + '.&rdquo;</p>' : '');
+
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        from: env.NOTIFY_FROM || 'JAGG Estimates <leads@jaggroofingsidingandwindows.com>',
+        to, subject, html,
+      }),
+    });
+  } catch (e) {
+    console.error('rep email failed', e && e.message);
+  }
+}
+
+async function textLead(env, d) {
+  const to = String(env.REP_SMS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!to.length || !env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !env.TWILIO_FROM) return;
+
+  // Under 160 characters or the carrier splits it and the halves can arrive
+  // out of order. Surname is an initial for that reason, not for privacy.
+  const initial = d.lastName && d.lastName !== d.firstName ? ' ' + d.lastName[0] : '';
+  const src = d.origin ? ' From the ' + d.origin.group + ' FB post.' : '';
+  const body = (d.phoneOk
+    ? 'JAGG lead: ' + d.firstName + initial + ', ' + (d.city || '?') + ' \u2014 ' +
+      (d.service || 'service not given') + '. ' + d.phone + ' \u2014 tap to call.' +
+      src + ' Expecting a call today.'
+    : 'JAGG lead, BAD PHONE: ' + d.firstName + initial + ', ' + (d.city || '?') + ' \u2014 ' +
+      (d.service || 'service not given') + '. They typed ' + (d.phone || 'nothing') +
+      '. Email ' + (d.email || 'none given') + '. Details in AccuLynx.'
+  ).slice(0, 320);
+
+  const url = 'https://api.twilio.com/2010-04-01/Accounts/' +
+    env.TWILIO_ACCOUNT_SID + '/Messages.json';
+  const auth = 'Basic ' + btoa(env.TWILIO_ACCOUNT_SID + ':' + env.TWILIO_AUTH_TOKEN);
+  for (const number of to) {
+    try {
+      await fetch(url, {
+        method: 'POST',
+        headers: { authorization: auth, 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ To: number, From: env.TWILIO_FROM, Body: body }),
+      });
+    } catch (e) {
+      console.error('rep text failed for ' + number, e && e.message);
+    }
   }
 }
 

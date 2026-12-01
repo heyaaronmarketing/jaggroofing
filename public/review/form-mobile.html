@@ -45,6 +45,24 @@ input::placeholder{color:#8b949e}
 .done{text-align:center;padding:6px 2px 2px}
 .done b{display:block;font-size:19px;margin-bottom:6px}
 .done p{margin:0 0 16px;font-size:13.5px;color:var(--ink-dim);line-height:1.5}
+
+.proof{margin:16px 0 0;padding:13px 14px;border-radius:12px;background:rgba(255,255,255,.05);
+ border:1px solid rgba(229,231,235,.14)}
+.proof.tight{margin:14px 0 0}
+.prate{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.stars{color:#ffb020;font-size:14px;letter-spacing:1px}
+.prate b{font-size:14px}
+.rc{font-size:11.5px;color:#9aa3ad}
+.pq{margin:0;font-size:13px;line-height:1.55;color:var(--ink-dim)}
+.pw{margin:6px 0 0;font-size:11.5px;color:#9aa3ad}
+.err{margin:0 0 10px;padding:9px 12px;border-radius:9px;background:rgba(246,63,10,.14);
+ border:1px solid rgba(246,63,10,.4);color:#ffb4a0;font-size:12.5px;line-height:1.45}
+.lede2{margin:0 0 14px;font-size:13.5px;line-height:1.55;color:var(--ink-dim)}
+.got{display:block;font-size:19px;font-weight:700;margin:0 0 6px}
+.skip{display:block;width:100%;margin-top:9px;background:none;border:0;color:#9aa3ad;
+ font:500 13px inherit;cursor:pointer;padding:9px 0;text-decoration:underline}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.half input{margin-bottom:0}
 .offer{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(246,63,10,.12);
  border:1px solid rgba(246,63,10,.35);font-size:12.5px;text-align:center;color:var(--ink-dim)}
 </style></head><body>
@@ -64,7 +82,9 @@ input::placeholder{color:#8b949e}
     </a>
   </div>
 
-  <div class="or">or get an estimate</div>
+  <div class="proof"><div class="prate"><span class="stars" aria-hidden="true">★★★★★</span><b>5.0</b><span class="rc">8 reviews</span></div><p class="pq">“The roof project from start to finish was done flawlessly. The crew was professional and finished complex roof in one day.”</p><p class="pw">Suzanne R. · April 2026</p></div>
+
+  <div class="or s1only">or get an estimate</div>
 
   <div id="lead">
     <span class="q">What do you need?</span>
@@ -77,17 +97,38 @@ input::placeholder{color:#8b949e}
 
     <input id="f_name" type="text" placeholder="Your name" autocomplete="name">
     <input id="f_phone" type="tel" placeholder="Mobile number" autocomplete="tel" inputmode="tel">
+    <input id="f_email" type="email" placeholder="Email (optional)" autocomplete="email" inputmode="email">
     <p class="err" id="f_err" hidden></p>
     <button class="submit" id="f_submit" type="button">Get my free estimate</button>
-    <p class="fine">Two fields. We ask for the address on the call, not here.</p>
-  </div>
-  <div class="done" id="f_done" hidden>
-    <b>Thanks, <span class="who"></span>.</b>
-    <p>We have it. Someone will call you back today — usually within the hour.</p>
-    <a class="big call" href="tel:+16318615428">Or call now: (631) 861-5428</a>
+    <p class="fine">We ask for the address next, and it is optional.</p>
   </div>
 
-  <p class="offer"><b>$1,000 off</b> a full roof or full siding installation booked before 15 December</p>
+  <div id="lead2" hidden>
+    <span class="got">Got it, <span class="who"></span> — you are on the list.</span>
+    <p class="lede2">Someone will call you back today. If you add the address we can
+      pull the measurements and the satellite view before we ring, which usually
+      means a number on the first call instead of a visit.</p>
+    <input id="f_street" type="text" placeholder="Street address" autocomplete="address-line1">
+    <input id="f_city" type="text" placeholder="Town" autocomplete="address-level2">
+    <div class="half">
+      <input id="f_state" type="text" placeholder="State" autocomplete="address-level1" maxlength="2" value="NY">
+      <input id="f_zip" type="text" placeholder="ZIP" autocomplete="postal-code" inputmode="numeric">
+    </div>
+    <p class="err" id="f_err2" hidden></p>
+    <button class="submit" id="f_send2" type="button">Send my address</button>
+    <button class="skip" id="f_skip2" type="button">Skip — just call me</button>
+    <div class="proof"><div class="prate"><span class="stars" aria-hidden="true">★★★★★</span><b>5.0</b><span class="rc">8 reviews</span></div><p class="pq">“Can’t say enough about this company. From beginning to end they assisted me with my remodeling.”</p><p class="pw">Bernard C. · March 2026</p></div>
+  </div>
+
+  <div id="f_done" hidden>
+    <span class="got">Thanks, <span class="who"></span>.</span>
+    <p class="lede2">We have everything we need. Expect a call today — usually
+      within the hour.</p>
+    <a class="big call" href="tel:+16318615428">Or call now: (631) 861-5428</a>
+    <div class="proof"><div class="prate"><span class="stars" aria-hidden="true">★★★★★</span><b>5.0</b><span class="rc">8 reviews</span></div><p class="pq">“Can’t say enough about this company. From beginning to end they assisted me with my remodeling.”</p><p class="pw">Bernard C. · March 2026</p></div>
+  </div>
+
+  <p class="offer s1only"><b>$1,000 off</b> a full roof or full siding installation booked before 15 December</p>
 </div></div>
 <script src="/review/form-lead.js"></script>
 </body></html>

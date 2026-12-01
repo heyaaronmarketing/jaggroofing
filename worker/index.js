@@ -66,6 +66,10 @@ export default {
       if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
       return handleLead(request, env, ctx);
     }
+    if (url.pathname === '/api/lead-address') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
+      return handleLeadAddress(request, env, ctx);
+    }
 
     // run_worker_first means every asset comes through here, and a Worker
     // response carries no caching of its own: the logo was answering
@@ -1832,6 +1836,110 @@ async function textLead(env, d) {
       });
     } catch (e) {
       console.error('rep text failed for ' + number, e && e.message);
+    }
+  }
+}
+
+/**
+ * The address a caller added on the second step, after their lead was already
+ * safely in AccuLynx.
+ *
+ * It deliberately does not touch the AccuLynx job. The documented way to set
+ * an address on a job is at creation time; whether it can be changed later is
+ * not something the published API tells us, and guessing an endpoint against
+ * a real customer record is how we got a 409 out of /representatives/sales-owner.
+ * So the address goes two places that are certain: our own row, and a short
+ * message to whoever is about to make the call. Nobody has to open anything
+ * to see it.
+ */
+async function handleLeadAddress(request, env, ctx) {
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'Bad request' }, 400); }
+
+  const jobId   = String(body.jobId || '').trim();
+  const street1 = String(body.street1 || '').trim();
+  const city    = String(body.city || '').trim();
+  const state   = String(body.state || '').trim().toUpperCase().slice(0, 2);
+  const zip     = String(body.zip || '').trim();
+
+  if (!jobId) return json({ ok: false, error: 'Missing job' }, 400);
+  if (!street1 && !city && !zip) return json({ ok: true, skipped: true });
+
+  // Only a job this worker created in the last day can be amended, so a stray
+  // POST cannot write an address onto somebody else's record.
+  let row = null;
+  if (env.DB) {
+    try {
+      row = await env.DB.prepare(
+        'SELECT job_id, name, phone, slug, created FROM leads WHERE job_id = ?')
+        .bind(jobId).first();
+    } catch (e) { console.error('lead lookup failed', e && e.message); }
+  }
+  if (!row) return json({ ok: false, error: 'Unknown job' }, 404);
+  if (Date.now() - Date.parse(row.created || 0) > 24 * 60 * 60 * 1000) {
+    return json({ ok: false, error: 'Too late' }, 409);
+  }
+
+  if (env.DB) {
+    ctx.waitUntil(env.DB.prepare(
+      'UPDATE leads SET street1 = ?, town = COALESCE(NULLIF(?, \'\'), town), state = ?, zip = ? WHERE job_id = ?')
+      .bind(street1 || null, city, state || null, zip || null, jobId)
+      .run().catch((e) => console.error('address update failed', e && e.message)));
+  }
+
+  const region = [state, zip].filter(Boolean).join(' ');
+  const where = [street1, city, region].filter(Boolean).join(', ');
+  const who = row.name || 'the caller';
+  ctx.waitUntil(notifyAddress(env, { jobId, who, where, phone: row.phone || '' }));
+
+  console.log(JSON.stringify({ evt: 'lead-address', jobId, hasStreet: !!street1, ts: new Date().toISOString() }));
+  return json({ ok: true });
+}
+
+/** One short follow-up, email and text, so the address reaches the person
+ *  about to dial without them opening AccuLynx at all. */
+async function notifyAddress(env, d) {
+  const subject = 'Address for ' + d.who + ' \u2014 JAGG job ' + d.jobId;
+  const line = d.who + ' added their address: ' + d.where +
+    (d.phone ? ' \u00b7 ' + d.phone : '') + ' (AccuLynx job ' + d.jobId +
+    '). It is not on the AccuLynx record \u2014 copy it across if you want it there.';
+
+  const to = String(env.REP_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (env.RESEND_API_KEY && to.length) {
+    try {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + env.RESEND_API_KEY,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: env.NOTIFY_FROM || 'JAGG leads <leads@jagg-roofing.com>',
+          to,
+          subject,
+          html: '<p style="font:16px/1.5 system-ui,sans-serif">' + escHtml(line) + '</p>',
+        }),
+      });
+    } catch (e) { console.error('address email failed', e && e.message); }
+  }
+
+  const sms = String(env.REP_SMS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (sms.length && env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM) {
+    const url = 'https://api.twilio.com/2010-04-01/Accounts/' +
+      env.TWILIO_ACCOUNT_SID + '/Messages.json';
+    const auth = 'Basic ' + btoa(env.TWILIO_ACCOUNT_SID + ':' + env.TWILIO_AUTH_TOKEN);
+    for (const number of sms) {
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { authorization: auth, 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            To: number, From: env.TWILIO_FROM,
+            Body: ('JAGG: ' + d.who + ' added an address \u2014 ' + d.where +
+                   '. Job ' + d.jobId + '. Not on the AccuLynx record.').slice(0, 320),
+          }),
+        });
+      } catch (e) { console.error('address text failed for ' + number, e && e.message); }
     }
   }
 }

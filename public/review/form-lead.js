@@ -1,31 +1,48 @@
 /* Shared behaviour for the two short forms.
  *
- * Two jobs. The first is not losing what somebody already typed: the whole top
- * of the mobile page is a Call button, and tapping it hands the screen to the
- * dialler. iOS may evict the page while that happens, and Facebook's in-app
- * browser is more eager about it than Safari. Anybody who had typed their name
- * came back to an empty form and we would never have seen it happen. So every
- * keystroke is written down and put back on return.
+ * Three jobs.
  *
- * The second is actually sending the lead. /api/lead is the same endpoint the
- * long form posts to, so a lead from here lands in AccuLynx exactly like any
- * other, with its Facebook slug attached.
+ * 1. Submit at the end of step 1. Trade, name, phone and email are enough to
+ *    ring somebody back, so that is where the lead is captured. Everything
+ *    after it is a bonus we can afford to lose.
+ *
+ * 2. Ask for the address on step 2, optional. It makes quoting quicker, but
+ *    it is the field people abandon on, so it is never allowed to stand
+ *    between us and a lead. If they close the tab here, we already have them.
+ *
+ * 3. Never lose what somebody typed. The top of the mobile page is a Call
+ *    button, and tapping it hands the screen to the dialler; iOS can evict
+ *    the page while that happens and Facebook's in-app browser is keener on
+ *    it than Safari. Anyone who had started typing came back to an empty form
+ *    and nothing on our side would have reported it.
  */
 (function () {
   var KEY = 'jagg_short_form';
   var MAX_AGE = 6 * 60 * 60 * 1000;   // a stale draft is worse than none
 
-  var form    = document.getElementById('lead');
-  if (!form) return;
-  var tiles   = [].slice.call(form.querySelectorAll('.tile'));
-  var name    = document.getElementById('f_name');
-  var phone   = document.getElementById('f_phone');
-  var town    = document.getElementById('f_town');      // desktop only
-  var submit  = document.getElementById('f_submit');
-  var err     = document.getElementById('f_err');
-  var done    = document.getElementById('f_done');
+  var step1  = document.getElementById('lead');
+  if (!step1) return;
+  var step2  = document.getElementById('lead2');
+  var thanks = document.getElementById('f_done');
+
+  var tiles  = [].slice.call(step1.querySelectorAll('.tile'));
+  var name   = document.getElementById('f_name');
+  var phone  = document.getElementById('f_phone');
+  var email  = document.getElementById('f_email');
+  var submit = document.getElementById('f_submit');
+  var err    = document.getElementById('f_err');
+
+  var street = document.getElementById('f_street');
+  var city   = document.getElementById('f_city');
+  var state  = document.getElementById('f_state');
+  var zip    = document.getElementById('f_zip');
+  var send2  = document.getElementById('f_send2');
+  var skip2  = document.getElementById('f_skip2');
+  var err2   = document.getElementById('f_err2');
+
   var service = '';
-  var sent    = false;   // once it is away, stop remembering it
+  var sent    = false;     // once it is away, stop remembering it
+  var jobId   = null;
 
   /* ---------------------------------------------------------- remembering */
 
@@ -39,23 +56,20 @@
     } catch (e) { return null; }
   }
 
+  function val(el) { return el ? el.value : ''; }
+
   function write() {
-    // After a successful send the fields still hold the values, and pagehide
-    // fires on the way out -- without this the draft of a lead already in
+    // After a successful send the fields still hold their values and pagehide
+    // fires on the way out. Without this the draft of a lead already in
     // AccuLynx is written back and offered again on the next visit.
     if (sent) return;
-    var n = name ? name.value : '', ph = phone ? phone.value : '',
-        tw = town ? town.value : '';
-    // Nothing typed and nothing picked is not a draft; writing it just leaves
+    var n = val(name), ph = val(phone), em = val(email);
+    // Nothing typed and nothing picked is not a draft; writing it would leave
     // an empty row behind on every visit.
-    if (!n && !ph && !tw && !service) { forget(); return; }
+    if (!n && !ph && !em && !service) { forget(); return; }
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        t: Date.now(),
-        name: name ? name.value : '',
-        phone: phone ? phone.value : '',
-        town: town ? town.value : '',
-        service: service,
+        t: Date.now(), name: n, phone: ph, email: em, service: service,
       }));
     } catch (e) { /* private mode, blocked storage: the form still works */ }
   }
@@ -66,9 +80,9 @@
     if (sent) return;
     var d = read();
     if (!d) return;
-    if (name && d.name && !name.value) name.value = d.name;
+    if (name  && d.name  && !name.value)  name.value  = d.name;
     if (phone && d.phone && !phone.value) phone.value = d.phone;
-    if (town && d.town && !town.value) town.value = d.town;
+    if (email && d.email && !email.value) email.value = d.email;
     if (d.service) pick(d.service, true);
   }
 
@@ -89,7 +103,7 @@
     t.addEventListener('click', function () { pick(t.textContent.trim()); clearErr(); });
   });
 
-  [name, phone, town].forEach(function (el) {
+  [name, phone, email].forEach(function (el) {
     if (!el) return;
     el.addEventListener('input', write);
     el.addEventListener('change', write);
@@ -99,12 +113,12 @@
   // Coming back from the dialler or Messages. pageshow fires on a restore from
   // the back/forward cache, where 'load' does not.
   window.addEventListener('pageshow', restore);
-  window.addEventListener('visibilitychange', function () {
+  document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') restore(); else write();
   });
   window.addEventListener('pagehide', write);
 
-  /* ------------------------------------------------------------ submitting */
+  /* ------------------------------------------------------- step 1: the lead */
 
   function clearErr() { if (err) { err.textContent = ''; err.hidden = true; } }
   function fail(msg, el) {
@@ -112,16 +126,21 @@
     if (el) el.focus();
   }
 
+  function looksLikeEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
+
   submit.addEventListener('click', function () {
     clearErr();
-    var n = (name.value || '').trim();
-    var digits = (phone.value || '').replace(/\D/g, '');
+    var n = (val(name) || '').trim();
+    var em = (val(email) || '').trim();
+    var digits = (val(phone) || '').replace(/\D/g, '');
     var national = digits.length === 11 && digits.charAt(0) === '1' ? digits.slice(1) : digits;
 
-    if (!service)            return fail('Pick what you need first.');
-    if (n.length < 2)        return fail('Please add your name.', name);
+    if (!service)     return fail('Pick what you need first.');
+    if (n.length < 2) return fail('Please add your name.', name);
     if (national.length !== 10)
       return fail('Please enter all 10 digits, including the area code.', phone);
+    if (em && !looksLikeEmail(em))
+      return fail('That email address does not look right.', email);
 
     submit.disabled = true;
     var label = submit.textContent;
@@ -132,15 +151,12 @@
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         name: n,
-        phone: phone.value.trim(),
+        phone: (val(phone) || '').trim(),
         phoneDigits: national,
         countryCode: 'US',
         dialCode: '1',
-        email: '',
-        street1: '',
-        city: town ? town.value.trim() : '',
-        state: '',
-        zip: '',
+        email: em,
+        street1: '', city: '', state: '', zip: '',
         service: service,
         pageUrl: location.href,
         referrer: document.referrer || '',
@@ -152,18 +168,64 @@
         if (!res.ok || !res.body.ok) throw new Error((res.body && res.body.error) || 'failed');
         sent = true;
         forget();
-        form.hidden = true;
-        if (done) {
-          done.querySelector('.who').textContent = n.split(/\s+/)[0];
-          done.hidden = false;
-          done.scrollIntoView({ block: 'center' });
-        }
+        jobId = res.body.jobId || null;
+        step1.hidden = true;
+        document.querySelectorAll('.s1only').forEach(function (el) { el.hidden = true; });
+        var first = n.split(/\s+/)[0];
+        document.querySelectorAll('.who').forEach(function (el) { el.textContent = first; });
+        // The lead is safe. Step 2 is a bonus, and it says so.
+        if (step2) { step2.hidden = false; step2.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+        else if (thanks) thanks.hidden = false;
       })
       .catch(function (e) {
         submit.disabled = false;
         submit.textContent = label;
         fail('That did not send. Please call or text (631) 861-5428 and we will sort it.');
         console.error(e);
+      });
+  });
+
+  /* --------------------------------------------- step 2: the address, maybe */
+
+  function finish() {
+    if (step2) step2.hidden = true;
+    if (thanks) { thanks.hidden = false; thanks.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
+
+  if (skip2) skip2.addEventListener('click', finish);
+
+  if (send2) send2.addEventListener('click', function () {
+    if (err2) { err2.textContent = ''; err2.hidden = true; }
+    var st = (val(street) || '').trim(), ct = (val(city) || '').trim(),
+        sv = (val(state) || '').trim(), zp = (val(zip) || '').trim();
+
+    if (!st && !ct && !zp) return finish();   // nothing given is the same as skipping
+
+    send2.disabled = true;
+    var label = send2.textContent;
+    send2.textContent = 'Sending…';
+
+    fetch('/api/lead-address', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jobId: jobId, street1: st, city: ct, state: sv, zip: zp }),
+    })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.body.ok) throw new Error((res.body && res.body.error) || 'failed');
+        finish();
+      })
+      .catch(function (e) {
+        // Their lead is already in. Losing the address is not worth a scary
+        // message, so say it plainly and let them move on.
+        console.error(e);
+        send2.disabled = false;
+        send2.textContent = label;
+        if (err2) {
+          err2.textContent = 'We could not save that, but we already have your details — ' +
+            'we will ask for the address on the call.';
+          err2.hidden = false;
+        }
       });
   });
 })();

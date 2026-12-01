@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>JAGG — how the link looks in a group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--page-bg:#13171a;--panel:#1a1e23;--ink:#fcfafa;--dim:#9aa3ad;--accent:#f63f0a;
+ --fb-blue:#1877f2;--fb-feed:#f0f2f5;--fb-ink:#050505;--fb-grey:#65676b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page-bg);color:var(--ink);
+ font:16px/1.45 Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 6px;font-weight:700}
+.lede{margin:0 0 4px;color:var(--dim);font-size:14px;line-height:1.6;max-width:70ch}
+h2{font-size:17px;margin:38px 0 4px;font-weight:700}
+h2 .n{color:var(--accent);margin-right:8px}
+.cap{margin:0 0 16px;color:var(--dim);font-size:13px;line-height:1.6;max-width:72ch}
+.cols{display:grid;grid-template-columns:400px 1fr;gap:28px;align-items:start}
+@media (max-width:980px){.cols{grid-template-columns:1fr}}
+.lab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:0 0 9px;font-weight:600}
+
+/* ---- Facebook feed post chrome ---- */
+.fbpost{background:#fff;border-radius:8px;overflow:hidden;color:var(--fb-ink);
+  font-family:Inter,"Helvetica Neue",Arial,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.fbhead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.av{width:40px;height:40px;border-radius:50%;background:#dfe3e8;flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.who{font-size:14px;font-weight:600;line-height:1.2}
+.when{font-size:12px;color:var(--fb-grey);line-height:1.3}
+.fbbody{padding:0 12px 10px;font-size:14.5px;line-height:1.4;white-space:pre-line}
+.fbcard{display:block;text-decoration:none;color:inherit;border-top:1px solid #dadde1}
+.fbimg{display:block;width:100%;aspect-ratio:1.91/1;object-fit:cover;background:#dfe3e8}
+.fbmeta{background:var(--fb-feed);padding:10px 12px;border-top:1px solid #dadde1}
+.dom{font-size:12px;color:var(--fb-grey);text-transform:uppercase;letter-spacing:.02em;margin:0 0 2px}
+.ttl{font-size:15px;font-weight:600;line-height:1.25;margin:0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dsc{font-size:13px;color:var(--fb-grey);line-height:1.3;margin:3px 0 0;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.fbbar{display:flex;border-top:1px solid #dadde1;padding:4px 8px}
+.fbbar span{flex:1;text-align:center;padding:7px 0;font-size:13.5px;color:var(--fb-grey);font-weight:600}
+.phone .fbpost{border-radius:0}
+.wide{max-width:500px}
+.wide .ttl{font-size:16px}
+
+/* ---- phone shell ---- */
+.phone{width:390px;border:9px solid #2a2f36;border-radius:36px;overflow:hidden;background:#fff;
+  box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.statusbar{height:30px;background:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;font-size:11.5px;font-weight:600;color:var(--fb-ink)}
+.feedwrap{background:var(--fb-feed);padding:8px 0}
+.iabhead{background:#fff;border-bottom:1px solid #dadde1;padding:7px 12px;display:flex;
+  align-items:center;gap:10px;color:var(--fb-grey);font-size:12px}
+.iabhead .x{font-size:17px;color:var(--fb-ink);line-height:1}
+.iabhead .u{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iabhead .lk{font-size:11px}
+.vp{width:100%;height:646px;border:0;display:block;background:#13171a}
+.iabfoot{background:#fff;border-top:1px solid #dadde1;height:40px;display:flex;align-items:center;
+  justify-content:space-around;color:var(--fb-grey);font-size:15px}
+.fold{position:relative}
+.foldline{position:absolute;left:0;right:0;top:646px;height:0;border-top:2px dashed var(--accent);z-index:5}
+
+/* desktop browser shell */
+.mac{border:1px solid #2a2f36;border-radius:10px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.macbar{background:#22262c;padding:9px 12px;display:flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:50%;background:#3a4049}
+.urlbar{flex:1;margin-left:8px;background:#13171a;border-radius:6px;padding:4px 10px;
+  font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dvp{width:100%;height:700px;border:0;display:block;background:#13171a}
+
+.facts{list-style:none;padding:0;margin:14px 0 0;max-width:78ch}
+.facts li{padding:11px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px;line-height:1.6;color:#d4d9de}
+.facts li b{color:var(--ink)}
+.tag{display:inline-block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+  padding:2px 7px;border-radius:4px;margin-right:8px;font-weight:700;vertical-align:1px}
+.ok{background:rgba(45,164,78,.18);color:#4ade80}
+.warn{background:rgba(246,63,10,.16);color:#fb7a4d}
+a.btn{display:inline-block;margin:6px 10px 0 0;padding:10px 15px;border-radius:9px;
+  background:var(--accent);color:#fff;text-decoration:none;font-size:13.5px;font-weight:600}
+a.btn.alt{background:rgba(255,255,255,.08);color:var(--ink)}
+code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:4px;font-size:12.5px}
+</style></head><body>
+<div class="wrap">
+
+<h1>What the link looks like inside a group</h1>
+<p class="lede">The card below is built from the tags the live site is actually
+serving right now — the same image, headline and description Facebook reads when
+anyone pastes the link. The page previews underneath are the real page in a frame,
+loaded with <code>?qa=1</code> so looking at them doesn't touch the click numbers.</p>
+
+<h2><span class="n">1</span>The post in a phone feed</h2>
+<p class="cap">This is the one that counts. Every person who has engaged with the
+form so far was on a phone.</p>
+
+<div class="cols">
+  <div>
+    <p class="lab">In-feed, iPhone width</p>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>JAGG</span></div>
+      <div class="feedwrap">
+        <div class="fbpost">
+          <div class="fbhead">
+            <div class="av"></div>
+            <div><div class="who">Jacob Giannelli</div>
+                 <div class="when">Central Islip · 2h · 🌐</div></div>
+          </div>
+          <div class="fbbody">Noticed a few roofs around the neighborhood took a beating
+in the last blow. If something looks off up there, we'll come take a look and tell you
+straight whether it needs anything.</div>
+          <a class="fbcard" href="https://quote.jagg-roofing.com/?qa=1" target="_blank" rel="noopener">
+            <img class="fbimg" src="https://quote.jagg-roofing.com/og-card.jpg" alt="">
+            <div class="fbmeta">
+              <p class="dom">quote.jagg-roofing.com</p>
+              <p class="ttl">Local. Reliable. Proven by Long Island Homeowners.</p>
+              <p class="dsc">Free estimate from a family-owned Long Island roofer. Roofing, siding and windows across Nassau and Suffolk.</p>
+            </div>
+          </a>
+          <div class="fbbar"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="lab">After the tap — the page in Facebook's own browser</p>
+    <div class="phone fold">
+      <div class="statusbar"><span>9:41</span><span>JAGG</span></div>
+      <div class="iabhead">
+        <span class="x">✕</span>
+        <span class="u">quote.jagg-roofing.com</span>
+        <span class="lk">🔒</span>
+      </div>
+      <iframe class="vp" src="https://quote.jagg-roofing.com/?qa=1" title="JAGG quote form in the Facebook in-app browser" loading="lazy"></iframe>
+      <div class="iabfoot"><span>‹</span><span>›</span><span>↻</span><span>⇪</span><span>⋯</span></div>
+    </div>
+    <p class="cap" style="margin-top:12px">Facebook opens links in its own browser, not
+    Safari or Chrome. Its bar at the top and buttons at the bottom eat roughly 70&nbsp;pixels
+    of the screen, so a homeowner sees a little less of the page than they would
+    in a normal browser. Everything above the bottom edge of that frame is what
+    lands without a scroll.</p>
+  </div>
+</div>
+
+<h2><span class="n">2</span>The post on a desktop feed</h2>
+<p class="cap">All 87 desktop visitors so far have been scanners and link-preview
+bots rather than people, so this matters less — but it is what Jacob sees when
+he checks his own post from a laptop.</p>
+
+<div class="cols">
+  <div class="wide">
+    <p class="lab">In-feed, desktop width</p>
+    <div class="fbpost">
+      <div class="fbhead">
+        <div class="av"></div>
+        <div><div class="who">Jacob Giannelli</div>
+             <div class="when">Central Islip · 2h · 🌐</div></div>
+      </div>
+      <div class="fbbody">Noticed a few roofs around the neighborhood took a beating
+in the last blow. If something looks off up there, we'll come take a look and tell you
+straight whether it needs anything.</div>
+      <a class="fbcard" href="https://quote.jagg-roofing.com/?qa=1" target="_blank" rel="noopener">
+        <img class="fbimg" src="https://quote.jagg-roofing.com/og-card.jpg" alt="">
+        <div class="fbmeta">
+          <p class="dom">quote.jagg-roofing.com</p>
+          <p class="ttl">Local. Reliable. Proven by Long Island Homeowners.</p>
+          <p class="dsc">Free estimate from a family-owned Long Island roofer. Roofing, siding and windows across Nassau and Suffolk.</p>
+        </div>
+      </a>
+      <div class="fbbar"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div>
+    </div>
+  </div>
+  <div>
+    <p class="lab">After the click — the page on a laptop</p>
+    <div class="mac">
+      <div class="macbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+        <span class="urlbar">https://quote.jagg-roofing.com/</span></div>
+      <iframe class="dvp" src="https://quote.jagg-roofing.com/?qa=1" title="JAGG quote form on desktop" loading="lazy"></iframe>
+    </div>
+  </div>
+</div>
+
+<h2><span class="n">3</span>What is actually being served</h2>
+<p class="cap">Read off the live page, not from the file in the repo.</p>
+<ul class="facts">
+  <li><span class="tag ok">ok</span><b>Image</b> — <code>og-card.jpg</code>, 1200 × 630, the drone shot of a finished JAGG roof with the logo on it. That is the ratio Facebook wants, so it crops nothing.</li>
+  <li><span class="tag ok">ok</span><b>Headline</b> — "Local. Reliable. Proven by Long Island Homeowners." Short enough to survive the two-line clamp on a phone.</li>
+  <li><span class="tag ok">ok</span><b>Description</b> — "Free estimate from a family-owned Long Island roofer. Roofing, siding and windows across Nassau and Suffolk." Facebook shows this inconsistently and sometimes drops it entirely, so nothing important should live only here. Nothing does.</li>
+  <li><span class="tag ok">ok</span><b>Tracking survives the hop</b> — the <code>?from=</code> slug on each post's link is arriving in the database. Top slugs right now are w304 (38 clicks), r1116142 (37) and w201 (37), so Facebook is not stripping it and per-post attribution is real.</li>
+  <li><span class="tag warn">note</span><b>Facebook caches the card.</b> It scraped this URL the first time anyone posted it. If the image or headline ever changes, the old one keeps appearing in the feed until someone forces a re-scrape in the Sharing Debugger.</li>
+</ul>
+
+<h2><span class="n">4</span>Seeing Facebook's own render</h2>
+<p class="cap">The cards above are mine, drawn to match. For the authoritative
+version — the one Facebook will actually paint, out of its own cache — paste the
+URL into Meta's Sharing Debugger while logged in. It also has the
+<b>Scrape Again</b> button that clears the cache.</p>
+<a class="btn" href="https://developers.facebook.com/tools/debug/?q=https%3A%2F%2Fquote.jagg-roofing.com%2F" target="_blank" rel="noopener">Open the Sharing Debugger</a>
+<a class="btn alt" href="https://quote.jagg-roofing.com/?qa=1" target="_blank" rel="noopener">Open the real page</a>
+
+</div></body></html>

@@ -52,6 +52,7 @@ h2 .n{color:var(--accent);margin-right:9px}
 .pwho b{font-size:15px;font-weight:600;color:var(--fbink);line-height:1.25;display:block}
 .pwho i{font-style:normal;font-size:12.5px;color:var(--fbgrey);display:block;margin-top:1px}
 .pdots{color:var(--fbgrey);font-size:17px;padding:0 2px}
+.ptext b{font-weight:600}
 .ptext{padding:0 12px 10px;font-size:15px;line-height:1.3334;color:var(--fbink);
  white-space:pre-wrap;word-break:break-word}
 .ptext a{color:var(--fblink);text-decoration:none}
@@ -175,7 +176,7 @@ can see what lands without a tap.</p>
 
 Hey Long Island, I’m Jacob Giannelli, owner of JAGG Roofing, Siding and Windows. License HI-73023. At home it is my wife Alicia, our daughters Giavana and Giulia, and a cat called Dahlia who is not impressed by any of it.
 
-Right now we’re offering $1,000 off any full roof or full home siding installation booked before December 15.
+Right now we’re offering <b>$1,000 off any full roof or full home siding installation booked before December 15.</b>
 
 Everyone on that truck is someone I’d trust on my own house, and that’s the whole standard. We show up when we say we will, we clean up after ourselves — magnet sweep for nails before we leave — and the price we quote is the price you pay.
 
@@ -262,7 +263,7 @@ so this is mostly what Jacob sees when he checks his own post.</p>
 
 Hey Long Island, I’m Jacob Giannelli, owner of JAGG Roofing, Siding and Windows. License HI-73023. At home it is my wife Alicia, our daughters Giavana and Giulia, and a cat called Dahlia who is not impressed by any of it.
 
-Right now we’re offering $1,000 off any full roof or full home siding installation booked before December 15.
+Right now we’re offering <b>$1,000 off any full roof or full home siding installation booked before December 15.</b>
 
 Everyone on that truck is someone I’d trust on my own house, and that’s the whole standard. We show up when we say we will, we clean up after ourselves — magnet sweep for nails before we leave — and the price we quote is the price you pay.
 
@@ -314,21 +315,21 @@ Book a free estimate here:
 
 <h2><span class="n">3</span>What this shows that the schedule page doesn't</h2>
 <ul class="facts">
-  <li><span class="tag warn">matters</span><b>There is no link preview card.</b>
-    Every one of this week's 42 posts carries photos, and when a post has photos
-    attached Facebook renders the photos — the URL stays as plain blue text in
-    the body. The <code>og-card.jpg</code> image, the headline, the description:
-    none of it appears. They only come back if a post goes out with no photos,
-    or if somebody shares the bare link.</li>
+  <li><span class="tag ok">checked live</span><b>No card on the post — but the
+    pinned comment gets one.</b> Verified against Jacob's real posts in Huntington
+    and Wading River. The post itself shows the photos and no card. The pinned
+    comment, though, renders a proper link card: thumbnail, QUOTE.JAGG-ROOFING.COM,
+    and the headline. That comment is doing more work than anyone credited it for.</li>
   <li><span class="tag warn">matters</span><b>The link starts below the fold.</b>
     Facebook collapses the body after about three lines. The link sits at the
     bottom of seven paragraphs, so on arrival nobody sees it — they see the
     photos. That is precisely what the pinned first comment is for, and it is
     the strongest argument for keeping it on every post.</li>
-  <li><span class="tag info">note</span><b>No bold survives the paste.</b>
-    The schedule page shows the $1,000 line in bold for your benefit. Facebook
-    post text has no formatting, so it lands as plain text — which is what the
-    Copy post button already produces. Shown here the way it will actually read.</li>
+  <li><span class="tag warn">live posts vary</span><b>The body link is not always
+    clickable.</b> On the 30 November Wading River post the URL is blue and tappable.
+    On the 25 November Huntington post the identical line is plain black text —
+    Facebook never turned it into a link, so nobody can tap it. Same format, same
+    author, different result. Worth spot-checking each post after it goes up.</li>
   <li><span class="tag ok">ok</span><b>The short link resolves correctly.</b>
     <code>go.jagg-roofing.com/r113032</code> 302s to the quote page carrying
     <code>rtw_pid=r113032</code> plus the UTM set, and Facebook's browser then

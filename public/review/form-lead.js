@@ -25,6 +25,7 @@
   var err     = document.getElementById('f_err');
   var done    = document.getElementById('f_done');
   var service = '';
+  var sent    = false;   // once it is away, stop remembering it
 
   /* ---------------------------------------------------------- remembering */
 
@@ -39,6 +40,10 @@
   }
 
   function write() {
+    // After a successful send the fields still hold the values, and pagehide
+    // fires on the way out -- without this the draft of a lead already in
+    // AccuLynx is written back and offered again on the next visit.
+    if (sent) return;
     try {
       localStorage.setItem(KEY, JSON.stringify({
         t: Date.now(),
@@ -53,6 +58,7 @@
   function forget() { try { localStorage.removeItem(KEY); } catch (e) {} }
 
   function restore() {
+    if (sent) return;
     var d = read();
     if (!d) return;
     if (name && d.name && !name.value) name.value = d.name;
@@ -139,6 +145,7 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
       .then(function (res) {
         if (!res.ok || !res.body.ok) throw new Error((res.body && res.body.error) || 'failed');
+        sent = true;
         forget();
         form.hidden = true;
         if (done) {

@@ -1547,7 +1547,12 @@ async function handleLead(request, env, ctx) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Bad request' }, 400); }
 
-  const name = String(body.name || '').trim();
+  // The short forms ask for first and last name separately, so the CRM gets
+  // the split the person made rather than one we inferred. The long form on
+  // the live page still sends a single `name`; splitName covers that.
+  const firstIn = String(body.firstName || '').trim().replace(/\s+/g, ' ');
+  const lastIn  = String(body.lastName  || '').trim().replace(/\s+/g, ' ');
+  const name = String(body.name || '').trim() || [firstIn, lastIn].filter(Boolean).join(' ');
   const phoneDigits = String(body.phoneDigits || '').replace(/\D/g, '');
   const email = String(body.email || '').trim();
   const street1 = String(body.street1 || '').trim();
@@ -1569,7 +1574,9 @@ async function handleLead(request, env, ctx) {
     return json({ ok: false, error: 'CRM not configured' }, 500);
   }
 
-  const { firstName, lastName } = splitName(name);
+  const guessed = splitName(name);
+  const firstName = firstIn || guessed.firstName;
+  const lastName  = lastIn  || guessed.lastName;
   let fromSlug = null;
   try {
     fromSlug = new URLSearchParams(String(body.utm || '').replace(/^\?/, '')).get('rtw_pid');

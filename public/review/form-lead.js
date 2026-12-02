@@ -2,7 +2,8 @@
  *
  * Three jobs.
  *
- * 1. Submit at the end of step 1. Trade, name, phone and email are enough to
+ * 1. Submit at the end of step 1. Trade, first and last name, phone and
+ *    email are enough to
  *    ring somebody back, so that is where the lead is captured. Everything
  *    after it is a bonus we can afford to lose.
  *
@@ -26,7 +27,8 @@
   var thanks = document.getElementById('f_done');
 
   var tiles  = [].slice.call(step1.querySelectorAll('.tile'));
-  var name   = document.getElementById('f_name');
+  var fname  = document.getElementById('f_first');
+  var lname  = document.getElementById('f_last');
   var phone  = document.getElementById('f_phone');
   var email  = document.getElementById('f_email');
   var submit = document.getElementById('f_submit');
@@ -63,13 +65,13 @@
     // fires on the way out. Without this the draft of a lead already in
     // AccuLynx is written back and offered again on the next visit.
     if (sent) return;
-    var n = val(name), ph = val(phone), em = val(email);
+    var fn = val(fname), ln = val(lname), ph = val(phone), em = val(email);
     // Nothing typed and nothing picked is not a draft; writing it would leave
     // an empty row behind on every visit.
-    if (!n && !ph && !em && !service) { forget(); return; }
+    if (!fn && !ln && !ph && !em && !service) { forget(); return; }
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        t: Date.now(), name: n, phone: ph, email: em, service: service,
+        t: Date.now(), first: fn, last: ln, phone: ph, email: em, service: service,
       }));
     } catch (e) { /* private mode, blocked storage: the form still works */ }
   }
@@ -80,7 +82,17 @@
     if (sent) return;
     var d = read();
     if (!d) return;
-    if (name  && d.name  && !name.value)  name.value  = d.name;
+    // A draft saved before the name was split into two fields holds one
+    // string. Put the first word in First and the rest in Last rather than
+    // dropping what they typed.
+    var dFirst = d.first, dLast = d.last;
+    if (dFirst === undefined && dLast === undefined && d.name) {
+      var parts = String(d.name).trim().split(/\s+/);
+      dFirst = parts.shift() || '';
+      dLast  = parts.join(' ');
+    }
+    if (fname && dFirst && !fname.value) fname.value = dFirst;
+    if (lname && dLast  && !lname.value) lname.value = dLast;
     if (phone && d.phone && !phone.value) phone.value = d.phone;
     if (email && d.email && !email.value) email.value = d.email;
     if (d.service) pick(d.service, true);
@@ -103,7 +115,7 @@
     t.addEventListener('click', function () { pick(t.textContent.trim()); clearErr(); });
   });
 
-  [name, phone, email].forEach(function (el) {
+  [fname, lname, phone, email].forEach(function (el) {
     if (!el) return;
     el.addEventListener('input', write);
     el.addEventListener('change', write);
@@ -130,13 +142,15 @@
 
   submit.addEventListener('click', function () {
     clearErr();
-    var n = (val(name) || '').trim();
+    var fn = (val(fname) || '').trim().replace(/\s+/g, ' ');
+    var ln = (val(lname) || '').trim().replace(/\s+/g, ' ');
     var em = (val(email) || '').trim();
     var digits = (val(phone) || '').replace(/\D/g, '');
     var national = digits.length === 11 && digits.charAt(0) === '1' ? digits.slice(1) : digits;
 
-    if (!service)     return fail('Pick what you need first.');
-    if (n.length < 2) return fail('Please add your name.', name);
+    if (!service) return fail('Pick what you need first.');
+    if (!fn)      return fail('Please add your first name.', fname);
+    if (!ln)      return fail('Please add your last name.', lname);
     if (national.length !== 10)
       return fail('Please enter all 10 digits, including the area code.', phone);
     if (em && !looksLikeEmail(em))
@@ -150,7 +164,9 @@
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        name: n,
+        firstName: fn,
+        lastName: ln,
+        name: fn + ' ' + ln,
         phone: (val(phone) || '').trim(),
         phoneDigits: national,
         countryCode: 'US',
@@ -171,8 +187,7 @@
         jobId = res.body.jobId || null;
         step1.hidden = true;
         document.querySelectorAll('.s1only').forEach(function (el) { el.hidden = true; });
-        var first = n.split(/\s+/)[0];
-        document.querySelectorAll('.who').forEach(function (el) { el.textContent = first; });
+        document.querySelectorAll('.who').forEach(function (el) { el.textContent = fn; });
         // The lead is safe. Step 2 is a bonus, and it says so.
         if (step2) { step2.hidden = false; step2.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
         else if (thanks) thanks.hidden = false;

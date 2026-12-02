@@ -1579,7 +1579,7 @@ async function handleLead(request, env, ctx) {
     fromSlug ? 'Facebook post: ' + fromSlug : '',
     service ? 'Service requested: ' + service : 'Service requested: (not specified)',
     fullAddress ? '' :
-      ('*** NO ADDRESS - get it on the call back. Town given: ' + (city || '(none)') + ' ***'),
+      ('*** NO ADDRESS AT THIS POINT - check the Address field: if it is filled in they added it right after submitting. If it is empty, get it on the call back. Town given: ' + (city || '(none)') + ' ***'),
     body.pageUrl ? 'Page: ' + body.pageUrl : '',
     body.referrer ? 'Referrer: ' + body.referrer : '',
     body.utm ? 'Query: ' + body.utm : '',
@@ -1844,13 +1844,15 @@ async function textLead(env, d) {
  * The address a caller added on the second step, after their lead was already
  * safely in AccuLynx.
  *
- * It deliberately does not touch the AccuLynx job. The documented way to set
- * an address on a job is at creation time; whether it can be changed later is
- * not something the published API tells us, and guessing an endpoint against
- * a real customer record is how we got a 409 out of /representatives/sales-owner.
- * So the address goes two places that are certain: our own row, and a short
- * message to whoever is about to make the call. Nobody has to open anything
- * to see it.
+ * It writes the address onto the AccuLynx job itself:
+ *   PUT /api/v2/jobs/{jobId}/address  -> 204 No Content
+ *   body: street1, street2, city, state, country, zipCode
+ * (apidocs.acculynx.com/reference/putjoblocationaddress, "Update Job Address")
+ *
+ * The lead is already in AccuLynx by this point, so a failure here costs
+ * nothing: we still store the address on our own row and still text/email it
+ * to whoever is about to dial. The message says plainly whether it made it
+ * onto the job record, so nobody has to assume.
  */
 async function handleLeadAddress(request, env, ctx) {
   let body;
@@ -1887,13 +1889,38 @@ async function handleLeadAddress(request, env, ctx) {
       .run().catch((e) => console.error('address update failed', e && e.message)));
   }
 
+  // Onto the AccuLynx job record. Field names and lengths are the documented
+  // ones; state stays the 2-letter code even though the API allows 50.
+  let onCrm = false;
+  let crmError = '';
+  if (env.ACCULYNX_API_KEY) {
+    try {
+      await acculynx(env, '/jobs/' + encodeURIComponent(jobId) + '/address', {
+        method: 'PUT',
+        body: JSON.stringify({
+          street1: street1.slice(0, 250),
+          city: city.slice(0, 50),
+          state: state.slice(0, 50),
+          country: 'US',
+          zipCode: zip.slice(0, 10),
+        }),
+      });
+      onCrm = true;
+    } catch (e) {
+      crmError = (e && e.message) || 'unknown';
+      console.error('acculynx address update failed', crmError);
+    }
+  } else {
+    crmError = 'ACCULYNX_API_KEY is not configured';
+  }
+
   const region = [state, zip].filter(Boolean).join(' ');
   const where = [street1, city, region].filter(Boolean).join(', ');
   const who = row.name || 'the caller';
-  ctx.waitUntil(notifyAddress(env, { jobId, who, where, phone: row.phone || '' }));
+  ctx.waitUntil(notifyAddress(env, { jobId, who, where, phone: row.phone || '', onCrm }));
 
-  console.log(JSON.stringify({ evt: 'lead-address', jobId, hasStreet: !!street1, ts: new Date().toISOString() }));
-  return json({ ok: true });
+  console.log(JSON.stringify({ evt: 'lead-address', jobId, hasStreet: !!street1, onCrm, crmError, ts: new Date().toISOString() }));
+  return json({ ok: true, crm: onCrm });
 }
 
 /** One short follow-up, email and text, so the address reaches the person
@@ -1901,8 +1928,10 @@ async function handleLeadAddress(request, env, ctx) {
 async function notifyAddress(env, d) {
   const subject = 'Address for ' + d.who + ' \u2014 JAGG job ' + d.jobId;
   const line = d.who + ' added their address: ' + d.where +
-    (d.phone ? ' \u00b7 ' + d.phone : '') + ' (AccuLynx job ' + d.jobId +
-    '). It is not on the AccuLynx record \u2014 copy it across if you want it there.';
+    (d.phone ? ' \u00b7 ' + d.phone : '') + ' (AccuLynx job ' + d.jobId + '). ' +
+    (d.onCrm
+      ? 'It is on the AccuLynx job record \u2014 nothing to do.'
+      : 'It did NOT save to AccuLynx \u2014 copy it across by hand.');
 
   const to = String(env.REP_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean);
   if (env.RESEND_API_KEY && to.length) {
@@ -1936,7 +1965,9 @@ async function notifyAddress(env, d) {
           body: new URLSearchParams({
             To: number, From: env.TWILIO_FROM,
             Body: ('JAGG: ' + d.who + ' added an address \u2014 ' + d.where +
-                   '. Job ' + d.jobId + '. Not on the AccuLynx record.').slice(0, 320),
+                   '. Job ' + d.jobId + '. ' +
+                   (d.onCrm ? 'Saved to AccuLynx.' : 'NOT on the AccuLynx record \u2014 add it by hand.')
+                  ).slice(0, 320),
           }),
         });
       } catch (e) { console.error('address text failed for ' + number, e && e.message); }

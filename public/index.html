@@ -212,6 +212,9 @@ select option{background:#1a1e23;color:#e5e7eb}
 }
 @media (max-width:560px){ .addr-grid{grid-template-columns:1fr} }
 
+.name-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+@media (max-width:560px){ .name-grid{grid-template-columns:1fr} }
+
 .suggest{
   position:absolute;
   left:0;right:0;top:calc(100% + 4px);
@@ -338,47 +341,27 @@ a.website-btn:hover{transform:translateY(1px)}
       <p class="offer"><b>$1,000 off</b> any full roof or full home siding
         installation<span class="offer-by">booked before December 15</span></p>
 
-      <div class="bar" aria-hidden="true"><span id="barFill"></span></div>
-
       <hr class="divider">
 
-      <section class="step" data-step="1" hidden>
-        <p class="steplabel">Step 1 of 5</p>
-<!-- Services -->
+      <!-- Name. Two fields, not one: AccuLynx stores firstName and lastName
+           separately, and splitting one string on a space got compound
+           surnames wrong and wrote a single word into both. -->
       <div class="field">
-        <span class="q">What services are you interested in?</span>
-        <div class="choices" role="radiogroup" aria-label="What services are you interested in?">
-          <label class="choice"><input type="radio" name="service" value="Roofing"><span>Roofing</span></label>
-          <label class="choice"><input type="radio" name="service" value="Siding"><span>Siding</span></label>
-          <label class="choice"><input type="radio" name="service" value="Windows"><span>Windows</span></label>
-          <label class="choice"><input type="radio" name="service" value="__other__"><span>Other</span></label>
+        <span class="q">What's your name? <span class="req">*</span></span>
+        <div class="name-grid">
+          <div>
+            <label class="sub" for="firstName">First name</label>
+            <input id="firstName" name="firstName" type="text" placeholder="First name" autocomplete="given-name" required>
+          </div>
+          <div>
+            <label class="sub" for="lastName">Last name</label>
+            <input id="lastName" name="lastName" type="text" placeholder="Last name" autocomplete="family-name" required>
+          </div>
         </div>
-        <div id="otherWrap" hidden>
-          <label class="sr-only" for="serviceOther">Other service</label>
-          <input id="serviceOther" name="serviceOther" type="text" placeholder="Tell us what you need">
-        </div>
+        <div class="err" data-for="name">Please enter your first and last name.</div>
       </div>
 
-        <div class="nav">
-        </div>
-      </section>
-      <section class="step" data-step="2" hidden>
-        <p class="steplabel">Step 2 of 5</p>
-<!-- Name -->
-      <div class="field">
-        <label class="q" for="name">What's your name? <span class="req">*</span></label>
-        <input id="name" name="name" type="text" placeholder="Enter your name here" autocomplete="name" required>
-        <div class="err" data-for="name">Please enter your name.</div>
-      </div>
-
-              <div class="nav">
-          <button type="button" class="back">Back</button>
-          <button type="button" class="next">Continue</button>
-        </div>
-      </section>
-      <section class="step" data-step="3" hidden>
-        <p class="steplabel">Step 3 of 5</p>
-<!-- Phone -->
+      <!-- Phone -->
       <div class="field">
         <label class="q" for="phone">Best phone number to contact you? <span class="req">*</span></label>
         <div class="phone">
@@ -393,34 +376,19 @@ a.website-btn:hover{transform:translateY(1px)}
         <div class="err" data-for="phone">Please enter all 10 digits, including the area code.</div>
       </div>
 
-              <div class="nav">
-          <button type="button" class="back">Back</button>
-          <button type="button" class="next">Continue</button>
-        </div>
-      </section>
-      <section class="step" data-step="4" hidden>
-        <p class="steplabel">Step 4 of 5 &middot; optional</p>
-<!-- Email -->
+      <!-- Email -->
       <div class="field">
-        <label class="q" for="email">Your email please?</label>
+        <label class="q" for="email">Your email please? <span class="req">*</span></label>
         <div class="with-icon">
           <span class="icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
           </span>
-          <input id="email" name="email" type="email" placeholder="Your email here" autocomplete="email">
+          <input id="email" name="email" type="email" placeholder="Your email here" autocomplete="email" required>
         </div>
         <div class="err" data-for="email">Please enter a valid email address.</div>
       </div>
 
-              <div class="nav">
-          <button type="button" class="back">Back</button>
-          <button type="button" class="next">Continue</button>
-          <button type="button" class="skip">Skip</button>
-        </div>
-      </section>
-      <section class="step" data-step="5" hidden>
-        <p class="steplabel">Last step</p>
-<!-- Address -->
+      <!-- Address -->
       <div class="field">
         <span class="q">What's your home address? <span class="req">*</span></span>
         <label class="sub" for="street1">Address</label>
@@ -448,11 +416,22 @@ a.website-btn:hover{transform:translateY(1px)}
         <div class="err" data-for="address">Please complete your home address.</div>
       </div>
 
-              <div class="nav">
-          <button type="button" class="back">Back</button>
+      <!-- Services -->
+      <div class="field">
+        <span class="q">What services are you interested in?</span>
+        <div class="choices" role="radiogroup" aria-label="What services are you interested in?">
+          <label class="choice"><input type="radio" name="service" value="Roofing"><span>Roofing</span></label>
+          <label class="choice"><input type="radio" name="service" value="Siding"><span>Siding</span></label>
+          <label class="choice"><input type="radio" name="service" value="Windows"><span>Windows</span></label>
+          <label class="choice"><input type="radio" name="service" value="__other__"><span>Other</span></label>
         </div>
-      </section>
-      <div class="actions" id="actions" hidden>
+        <div id="otherWrap" hidden>
+          <label class="sr-only" for="serviceOther">Other service</label>
+          <input id="serviceOther" name="serviceOther" type="text" placeholder="Tell us what you need">
+        </div>
+      </div>
+
+      <div class="actions" id="actions">
         <button class="submit" type="submit" id="submitBtn">Get my free estimate</button>
       </div>
       <div class="form-err" id="formErr"></div>
@@ -470,6 +449,6 @@ a.website-btn:hover{transform:translateY(1px)}
 </div>
 
 <script src="/countries.js"></script>
-<script src="/form.js"></script>
+<script src="/form.js?v=d117bf4b"></script>
 </body>
 </html>

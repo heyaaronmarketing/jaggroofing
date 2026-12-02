@@ -133,8 +133,13 @@
 
   function validate() {
     var ok = true;
-    var name = $('name').value.trim();
-    showErr('name', !name); if (!name) ok = false;
+    // Both halves, because AccuLynx stores them separately. No length floor:
+    // one- and two-letter surnames are real and a lead lost to a name rule is
+    // the worst outcome this page can produce.
+    var fn = $('firstName').value.trim();
+    var ln = $('lastName').value.trim();
+    var badName = !fn || !ln;
+    showErr('name', badName); if (badName) ok = false;
 
     // A US or Canadian number is ten digits or it is not a number we can ring.
     // The worker only attaches a phone to the AccuLynx contact when it has
@@ -147,8 +152,9 @@
     var badPhone = usPhone ? digits.length !== 10 : digits.length < 7;
     showErr('phone', badPhone); if (badPhone) ok = false;
 
+    // Email is required now, not optional.
     var email = $('email').value.trim();
-    var badEmail = email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    var badEmail = !email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
     showErr('email', badEmail); if (badEmail) ok = false;
 
     var badAddr = !street.value.trim() || !$('city').value.trim() || !stateSel.value || !$('zip').value.trim();
@@ -158,83 +164,11 @@
   }
 
 
-  /* ---------- one question per screen -------------------------------------
-     The form used to show all 13 fields at once, with name, phone AND full
-     home address required before anything else. 51 people clicked through from
-     Facebook and none of them submitted. A stranger on a phone will not hand
-     over their address as the opening move, so the order is now: what they
-     need (one tap), name, phone, email, address last. Same fields, same
-     payload -- only the order and the pacing changed.
+  /* ---------- one page -----------------------------------------------------
+     The form was split into five screens on 12 November and is back on one
+     page, as the original Fillout copy was. Every field is visible at once and
+     the submit button is always there; there is no step state to keep.
   ---------------------------------------------------------------------------*/
-  var steps = [].slice.call(document.querySelectorAll('.step'));
-  var barFill = $('barFill');
-  var actions = $('actions');
-  var at = 0;
-
-  function show(i, focus) {
-    at = Math.max(0, Math.min(steps.length - 1, i));
-    if (typeof FUNNEL !== 'undefined') FUNNEL.reach(at);
-    steps.forEach(function (s, n) { s.hidden = n !== at; });
-    actions.hidden = at !== steps.length - 1;
-    // Shrink the logo and offer band once they are past step 1, so the tallest
-    // step still lands its submit button above the fold on a phone.
-    document.querySelector('.card').toggleAttribute('data-past-first', at > 0);
-    barFill.style.width = Math.round(((at + 1) / steps.length) * 100) + '%';
-    formErr.classList.remove('show');
-    if (focus !== false) {
-      var f = steps[at].querySelector('input:not([type=radio]),select');
-      if (f && window.matchMedia('(min-width:768px)').matches) f.focus();
-    }
-    steps[at].scrollIntoView({ block: 'nearest' });
-  }
-
-  // Validate only what is on screen, so an untouched later step cannot block.
-  var CHECK = {
-    2: function () { return !!$('name').value.trim() || (showErr('name', true), false); },
-    3: function () {
-      var d2 = phone.value.replace(/\D/g, '');
-      var us2 = (countrySel.selectedOptions[0] || {}).dataset
-                && countrySel.selectedOptions[0].dataset.dial === '1';
-      var bad = us2 ? d2.length !== 10 : d2.length < 7;
-      showErr('phone', bad); return !bad;
-    },
-    4: function () {
-      var v = $('email').value.trim();
-      var bad = v !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-      showErr('email', bad); return !bad;
-    }
-  };
-  function stepOk(n) { return CHECK[n] ? CHECK[n]() : true; }
-
-  steps.forEach(function (sec) {
-    var n = +sec.dataset.step;
-    var next = sec.querySelector('.next');
-    if (next) next.addEventListener('click', function () { if (stepOk(n)) show(at + 1); });
-    var back = sec.querySelector('.back');
-    if (back) back.addEventListener('click', function () { show(at - 1); });
-    var skip = sec.querySelector('.skip');
-    if (skip) skip.addEventListener('click', function () { show(at + 1); });
-    sec.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'radio') {
-        e.preventDefault();
-        if (stepOk(n)) show(at + 1);
-      }
-    });
-  });
-
-  // Picking a service is the whole of step 1, so move on as soon as they pick
-  // -- unless they chose Other, which needs the text box first.
-  document.querySelectorAll('input[name=service]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      if (r.value === '__other__') return;
-      setTimeout(function () { show(1); }, 180);
-    });
-  });
-  var otherBox = $('serviceOther');
-  if (otherBox) otherBox.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); show(1); }
-  });
-
 
   /* ---------- funnel tracking ----------------------------------------------
      76 people clicked through from Facebook and none of them submitted, and
@@ -308,8 +242,24 @@
     if (document.visibilityState === 'hidden') FUNNEL.flush();
   });
 
-  show(0, false);
+  // Without screens there is nothing for 'how far did they get' to count, and
+  // a funnel that only ever records 'arrived' would read as if every visitor
+  // bounced on sight. So the step number is now the furthest FIELD BLOCK they
+  // touched, in the order they appear. Still no field value is ever sent --
+  // only that something in that block was typed in or picked.
+  //
+  // NOTE: these numbers do not line up with the five screens recorded before
+  // today, so the stats page cannot be compared straight across that date.
   FUNNEL.reach(0);
+  [['firstName', 1], ['lastName', 1], ['phone', 2], ['email', 3],
+   ['street1', 4], ['city', 4], ['state', 4], ['zip', 4], ['serviceOther', 5]
+  ].forEach(function (pair) {
+    var el = $(pair[0]);
+    if (el) el.addEventListener('input', function () { FUNNEL.reach(pair[1]); });
+  });
+  document.querySelectorAll('input[name=service]').forEach(function (r) {
+    r.addEventListener('change', function () { FUNNEL.reach(5); });
+  });
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -317,8 +267,10 @@
     if (!validate()) {
       var firstBad = document.querySelector('.err.show');
       if (firstBad) {
-        var sec = firstBad.closest('.step');
-        if (sec) show(steps.indexOf(sec));
+        var field = firstBad.closest('.field') || firstBad;
+        field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        var focusable = field.querySelector('input:not([type=radio]),select');
+        if (focusable) focusable.focus({ preventScroll: true });
       }
       return;
     }
@@ -328,8 +280,12 @@
     if (picked) service = picked.value === '__other__' ? ($('serviceOther').value.trim() || 'Other') : picked.value;
 
     var dial = (countrySel.selectedOptions[0] && countrySel.selectedOptions[0].dataset.dial) || '';
+    var first = $('firstName').value.trim().replace(/\s+/g, ' ');
+    var last  = $('lastName').value.trim().replace(/\s+/g, ' ');
     var payload = {
-      name: $('name').value.trim(),
+      firstName: first,
+      lastName: last,
+      name: first + ' ' + last,
       phone: phone.value.trim(),
       phoneDigits: phone.value.replace(/\D/g, ''),
       countryCode: countrySel.value,
@@ -358,7 +314,6 @@
         if (!res.ok || !res.body.ok) throw new Error(res.body && res.body.error || 'Submission failed');
         FUNNEL.submitted();
         $('estimateForm').hidden = true;
-        var first = payload.name.split(/\s+/)[0];
         $('thanksTitle').textContent = 'Thank you ' + first + '!';
         $('thanks').hidden = false;
         window.scrollTo({ top: 0, behavior: 'smooth' });

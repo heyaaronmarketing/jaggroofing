@@ -205,6 +205,7 @@ a.lnk:hover{text-decoration:underline}
    --faint: #8C97A8 on white and #6B7789 on the dark card, both under 4.5:1.
    --muted clears AA in light; the dark override does the same there. */
 .sub,.pt,.dcount,.prog{color:var(--muted)}
+.day h2[hidden]{display:none}
 .slot{color:var(--ink)}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) .sub,
@@ -229,7 +230,8 @@ a.lnk:hover{text-decoration:underline}
     var head=keep.querySelector('h2');
     var n=keep.querySelectorAll('.card').length;
     if(h1) h1.textContent=head.childNodes[0].textContent.trim();
-    if(p) p.innerHTML=n+' posts to go out today. One tracking link per group. Link goes in the '
+    if(p) p.innerHTML=n+' posts scheduled today; the counter below tracks what is left. '
+      +'One tracking link per group. Link goes in the '
       +'post body unless the card says otherwise. <a href="'+location.pathname+'">See the whole week</a>.';
     head.hidden=true;
   } else if(p){ p.textContent='Nothing is scheduled for '+DAY+'.'; }

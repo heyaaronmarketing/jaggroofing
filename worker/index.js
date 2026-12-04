@@ -50,6 +50,24 @@ export default {
       }
     }
 
+    // One click to the day Jacob is actually working. Posting runs on New York
+    // time, so the date comes from there, not from UTC or the viewer's clock.
+    if (url.pathname === '/review/today' || url.pathname === '/review/today/') {
+      const day = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(new Date());
+      let week = null;
+      for (const e of Object.values(LINKS)) {
+        if (e.at && e.at.slice(0, 10) === day) { week = e.week; break; }
+      }
+      if (!week) {
+        return new Response(
+          'Nothing is scheduled for ' + day + '. Open /review/week9 to see the plan.',
+          { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      }
+      return Response.redirect(url.origin + '/review/week' + week + '?day=' + day, 302);
+    }
+
     if (url.pathname === '/review/stats' || url.pathname === '/review/stats/') {
       return handleStats(url, env, LINKS);
     }

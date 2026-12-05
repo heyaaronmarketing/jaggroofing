@@ -63,7 +63,11 @@ body{
 }
 
 .logo-wrap{text-align:center;padding:8px 0 4px}
-.logo-wrap img{max-height:200px;max-width:100%;height:auto;display:inline-block}
+/* width:auto matters. The width/height attributes act as a CSS width, so with
+   only height:auto the max-height rules below clamp the height while the width
+   stays put, squashing the logo -- 12% on step 1 and over 3x on later steps.
+   Both dimensions must be auto for max-height to scale it proportionally. */
+.logo-wrap img{max-height:200px;max-width:100%;width:auto;height:auto;display:inline-block}
 
 .offer{
   margin:12px 0 0;padding:10px 12px;border-radius:10px;text-align:center;

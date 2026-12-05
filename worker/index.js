@@ -1086,7 +1086,6 @@ const LINKS = {
   d1158:  { post: 'The socks photo', group: 'Northport Village, NY', content: 'p9-socks', term: 'g-northportvillageny', members: 31000, at: '2026-12-12T13:30', week: 10, batch: 'b-261212-p9-socks', link: 'body' },
   d1159:  { post: 'First company photo', group: 'Center Moriches Buy and Sell', content: 'p6-crew', term: 'g-centermorichesbuyandsell', members: 15000, at: '2026-12-12T14:15', week: 10, batch: 'b-261212-p6-crew', link: 'body' },
   d1160:  { post: 'The socks photo', group: 'Deer Park NY Community Page', content: 'p9-socks', term: 'g-deerparknycommunitypage', members: 13000, at: '2026-12-12T15:00', week: 10, batch: 'b-261212-p9-socks', link: 'body' },
-  d1161:  { post: 'Four generations in Suffolk', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p7-generations', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-12T15:45', week: 10, batch: 'b-261212-p7-generations', link: 'body' },
   d1162:  { post: 'First company photo', group: 'Eyes on Lindy', content: 'p6-crew', term: 'g-eyesonlindy', members: 12000, at: '2026-12-12T16:30', week: 10, batch: 'b-261212-p6-crew', link: 'body' },
   d1163:  { post: 'The socks photo', group: 'Hampton Bays Bulletin Board (NOT buy and sell)', content: 'p9-socks', term: 'g-hamptonbaysbulletinboard', members: 11000, at: '2026-12-12T17:15', week: 10, batch: 'b-261212-p9-socks', link: 'body' },
   d1164:  { post: 'As a father', group: 'MT. SINAI/MILLER PLACE COMMUNITY BUSINESS', content: 'p8-asafather', term: 'g-mtsinaimillerplacecommun', members: 9000, at: '2026-12-12T18:00', week: 10, batch: 'b-261212-p8-asafather', link: 'body' },
@@ -1261,7 +1260,6 @@ const LINKS = {
   d1346:  { post: 'The socks photo', group: 'Northport Village, NY', content: 'p9-socks', term: 'g-northportvillageny', members: 31000, at: '2026-12-19T15:45', week: 11, batch: 'b-261219-p9-socks', link: 'body' },
   d1347:  { post: 'Four generations in Suffolk', group: 'Center Moriches Buy and Sell', content: 'p7-generations', term: 'g-centermorichesbuyandsell', members: 15000, at: '2026-12-19T16:30', week: 11, batch: 'b-261219-p7-generations', link: 'body' },
   d1348:  { post: 'First company photo', group: 'Deer Park NY Community Page', content: 'p6-crew', term: 'g-deerparknycommunitypage', members: 13000, at: '2026-12-19T17:15', week: 11, batch: 'b-261219-p6-crew', link: 'body' },
-  d1349:  { post: 'The socks photo', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p9-socks', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-19T18:00', week: 11, batch: 'b-261219-p9-socks', link: 'body' },
   d1350:  { post: 'As a father', group: 'Eyes on Lindy', content: 'p8-asafather', term: 'g-eyesonlindy', members: 12000, at: '2026-12-19T18:45', week: 11, batch: 'b-261219-p8-asafather', link: 'body' },
   d1351:  { post: 'The socks photo', group: 'Hampton Bays Bulletin Board (NOT buy and sell)', content: 'p9-socks', term: 'g-hamptonbaysbulletinboard', members: 11000, at: '2026-12-19T09:20', week: 11, batch: 'b-261219-p9-socks', link: 'body' },
   d1352:  { post: 'Four generations in Suffolk', group: 'MT. SINAI/MILLER PLACE COMMUNITY BUSINESS', content: 'p7-generations', term: 'g-mtsinaimillerplacecommun', members: 9000, at: '2026-12-19T10:05', week: 11, batch: 'b-261219-p7-generations', link: 'body' },
@@ -1411,7 +1409,6 @@ const LINKS = {
   d1496:  { post: 'Four generations in Suffolk', group: 'Selden Community-Post your Ads here', content: 'p7-generations', term: 'g-seldencommunitypostyoura', members: 5000, at: '2026-12-26T14:15', week: 12, batch: 'b-261226-p7-generations', link: 'body' },
   d1497:  { post: 'First company photo', group: 'Center Moriches Buy and Sell', content: 'p6-crew', term: 'g-centermorichesbuyandsell', members: 15000, at: '2026-12-26T15:00', week: 12, batch: 'b-261226-p6-crew', link: 'body' },
   d1498:  { post: 'The socks photo', group: 'Deer Park NY Community Page', content: 'p9-socks', term: 'g-deerparknycommunitypage', members: 13000, at: '2026-12-26T15:45', week: 12, batch: 'b-261226-p9-socks', link: 'body' },
-  d1499:  { post: 'As a father', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p8-asafather', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-26T16:30', week: 12, batch: 'b-261226-p8-asafather', link: 'body' },
   d1500:  { post: 'The socks photo', group: 'Eyes on Lindy', content: 'p9-socks', term: 'g-eyesonlindy', members: 12000, at: '2026-12-26T17:15', week: 12, batch: 'b-261226-p9-socks', link: 'body' },
   d1501:  { post: 'The socks photo', group: 'Hampton Bays Bulletin Board (NOT buy and sell)', content: 'p9-socks', term: 'g-hamptonbaysbulletinboard', members: 11000, at: '2026-12-26T18:00', week: 12, batch: 'b-261226-p9-socks', link: 'body' },
   d1502:  { post: 'First company photo', group: 'MT. SINAI/MILLER PLACE COMMUNITY BUSINESS', content: 'p6-crew', term: 'g-mtsinaimillerplacecommun', members: 9000, at: '2026-12-26T18:45', week: 12, batch: 'b-261226-p6-crew', link: 'body' },
@@ -1656,6 +1653,18 @@ const LINKS = {
   d1750:  { post: 'The socks photo', group: 'Kings Park Moms and Dads', content: 'p9-socks', term: 'g-kingsparkmomsanddads', members: 2000, at: '2026-12-30T14:30', week: 12, batch: 'b-261230-p9-socks', link: 'body' },
   d1751:  { post: 'First company photo', group: 'Lake Grove (NY) & Surrounding Areas Parents', content: 'p6-crew', term: 'g-lakegrovenysurrounding', members: 2000, at: '2026-12-30T14:45', week: 12, batch: 'b-261230-p6-crew', link: 'body' },
   d1752:  { post: 'As a father', group: 'The OFFICIAL Patchogue-Medford Mom’s & Dad’s Group', content: 'p8-asafather', term: 'g-theofficialpatchogueme', members: 6000, at: '2026-12-31T08:00', week: 12, batch: 'b-261231-p8-asafather', link: 'body' },
+
+  // Paid placement: 3x/week (Mon/Wed/Fri, 3-7pm NY). Added 2026-12-05.
+  d1753: { post: 'First company photo', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p6-crew', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-07T16:10', week: 9, batch: 'b-261207-p6-crew', link: 'body' },
+  d1754: { post: 'Four generations in Suffolk', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p7-generations', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-09T17:40', week: 9, batch: 'b-261209-p7-generations', link: 'body' },
+  d1755: { post: 'As a father', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p8-asafather', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-11T17:40', week: 10, batch: 'b-261211-p8-asafather', link: 'body' },
+  d1756: { post: 'The socks photo', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p9-socks', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-14T17:40', week: 10, batch: 'b-261214-p9-socks', link: 'body' },
+  d1757: { post: 'First company photo', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p6-crew', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-16T17:10', week: 10, batch: 'b-261216-p6-crew', link: 'body' },
+  d1758: { post: 'Four generations in Suffolk', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p7-generations', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-18T16:15', week: 11, batch: 'b-261218-p7-generations', link: 'body' },
+  d1759: { post: 'As a father', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p8-asafather', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-21T17:00', week: 11, batch: 'b-261221-p8-asafather', link: 'body' },
+  d1760: { post: 'The socks photo', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p9-socks', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-23T18:35', week: 11, batch: 'b-261223-p9-socks', link: 'body' },
+  d1761: { post: 'First company photo', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p6-crew', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-28T16:15', week: 12, batch: 'b-261228-p6-crew', link: 'body' },
+  d1762: { post: 'Four generations in Suffolk', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p7-generations', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-30T18:30', week: 12, batch: 'b-261230-p7-generations', link: 'body' },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

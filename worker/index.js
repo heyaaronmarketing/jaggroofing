@@ -1165,14 +1165,26 @@ async function handleShortLink(url, request, env, ctx) {
   // Only a slug that exists is a campaign click. Everything else hitting this
   // Worker is a scanner walking for .env, wp-admin, xmlrpc.php and the like,
   // and writing those rows is what put "wp-login.php" in the post report.
-  if (env.DB && entry) {
+  // A slug we no longer carry is still a real post if it is shaped like one of
+  // ours -- d1757, w411, r113017, we11282, sm1214. Those come from superseded
+  // week pages and used to vanish without a trace. Anything else hitting this
+  // Worker is a scanner walking for .env, wp-admin and xmlrpc.php, and writing
+  // those rows is what once put "wp-login.php" in the post report.
+  const slugShaped = /^[a-z]{1,3}\d{3,10}$/.test(slug);
+  if (env.DB && (entry || slugShaped)) {
     const now = new Date();
     ctx.waitUntil(env.DB.prepare(
-      `INSERT INTO clicks (slug, ts, day, city, region, country, device, bot, ua)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      `INSERT INTO clicks (slug, ts, day, city, region, country, device, bot, ua,
+                           ip, ref, lang, asn, colo, known)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(slug, now.toISOString(), localDay(now), cf.city || null, cf.region || null,
             cf.country || null, /mobile|android|iphone/i.test(ua) ? 'mobile' : 'desktop',
-            isBot ? 1 : 0, ua.slice(0, 200) || null)
+            isBot ? 1 : 0, ua.slice(0, 200) || null,
+            request.headers.get('cf-connecting-ip') || null,
+            (request.headers.get('referer') || '').slice(0, 300) || null,
+            (request.headers.get('accept-language') || '').slice(0, 60) || null,
+            cf.asn ? String(cf.asn) : null, cf.colo || null,
+            entry ? 1 : 0)
       .run().catch((e) => console.error('click insert failed', e && e.message)));
   }
 
@@ -1339,11 +1351,18 @@ async function handleFunnel(request, env, ctx) {
   if (/bot|crawler|spider|facebookexternalhit|preview|slackbot|whatsapp|headless|curl|wget|python-|go-http|okhttp|java\/|scrapy|axios|node-fetch|httpie|postman|monitor|scan|probe/i.test(ua)
       || ua === '') return json({ ok: true });
 
+  const fcf = request.cf || {};
   const now = new Date();
   ctx.waitUntil(env.DB.prepare(
-    `INSERT INTO funnel (sid, step, slug, mobile, ts, day) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO funnel (sid, step, slug, mobile, ts, day,
+                         ip, ua, ref, city, region, country)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(sid, step) DO NOTHING`)
-    .bind(sid, step, slug, b.mobile ? 1 : 0, now.toISOString(), localDay(now))
+    .bind(sid, step, slug, b.mobile ? 1 : 0, now.toISOString(), localDay(now),
+          request.headers.get('cf-connecting-ip') || null,
+          ua.slice(0, 200) || null,
+          (String(b.ref || '') || request.headers.get('referer') || '').slice(0, 300) || null,
+          fcf.city || null, fcf.region || null, fcf.country || null)
     .run().catch((e) => console.error('funnel insert failed', e && e.message)));
 
   return json({ ok: true });

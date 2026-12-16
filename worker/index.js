@@ -1124,9 +1124,10 @@ const LINKS = {
   d1757: { post: 'Most roofers say replace', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p4-replacerepair', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-16T17:10', week: 10, batch: 'b-261216-p6-crew', link: 'body' },
   d1758: { post: 'Icicles and ice dams', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p12-icedams', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-18T16:15', week: 11, batch: 'b-261218-p7-generations', link: 'body' },
   d1759: { post: 'What we found up there', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p13-whatwefound', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-21T17:00', week: 11, batch: 'b-261221-p8-asafather', link: 'body' },
-  d1760: { post: 'Merry Christmas from JAGG', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p14-christmas', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-23T18:35', week: 11, batch: 'b-261223-p9-socks', link: 'body' },
+  d1760: { post: 'Once the crew leaves', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p2-aftercare', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-23T18:35', week: 11, batch: 'b-261223-p9-socks', link: 'body' },
   d1761: { post: 'Between Christmas and New Year', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p11-betweenholidays', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-28T16:15', week: 12, batch: 'b-261228-p6-crew', link: 'body' },
   d1762: { post: 'Before January 15', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p15-jan15', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-30T18:30', week: 12, batch: 'b-261230-p7-generations', link: 'body' },
+  d1763: { post: 'Merry Christmas from JAGG', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p14-christmas', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-24T16:00', week: 11, batch: 'b-261224-p14-christmas', link: 'body' },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

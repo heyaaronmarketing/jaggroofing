@@ -1146,6 +1146,18 @@ const LINKS = {
     d1779: { post: 'Merry Christmas from JAGG', group: 'Patchogue: From the Past to the Present', content: 'p6-merrychr', term: 'g-patchoguefromthepastto', members: 119000, at: '2026-12-24T08:00', week: 11, batch: 'b-261224-p6', link: 'body', groups: 10 },
     d1780: { post: 'Merry Christmas from JAGG', group: 'The OFFICIAL Patchogue-Medford Mom’s & Dad’s Group', content: 'p6-merrychr', term: 'g-theofficialpatchogueme', members: 33000, at: '2026-12-24T10:00', week: 11, batch: 'b-261224-p6', link: 'body', groups: 10 },
     d1781: { post: 'Before January 15', group: 'You really know you\'re from Huntington if...', content: 'p7-beforeja', term: 'g-youreallyknowyourefrom', members: 114547, at: '2026-12-24T12:00', week: 11, batch: 'b-261224-p7', link: 'body', groups: 10 },
+    d1782: { post: 'First company photo', group: 'Long Island History', content: 'p6-firstcom', term: 'g-longislandhistory', members: 302000, at: '2026-12-28T08:00', week: 12, batch: 'b-261228-p6', link: 'body', groups: 7 },
+    d1783: { post: 'Four generations in Suffolk', group: 'Lindenhurst, NY - Events around town', content: 'p7-fourgene', term: 'g-lindenhurstnyeventsaro', members: 38000, at: '2026-12-28T11:30', week: 12, batch: 'b-261228-p7', link: 'body', groups: 7 },
+    d1784: { post: 'Icicles and ice dams', group: 'West Babylon NY Moms & Dads', content: 'p3-iciclesa', term: 'g-westbabylonnymomsdads', members: 16000, at: '2026-12-28T15:00', week: 12, batch: 'b-261228-p3', link: 'body', groups: 7 },
+    d1785: { post: 'Just finished - full roof', group: 'LONG ISLAND MOMS', content: 'p1-justfini', term: 'g-longislandmoms', members: 191000, at: '2026-12-29T08:00', week: 12, batch: 'b-261229-p1', link: 'body', groups: 8 },
+    d1786: { post: 'Most roofers say replace', group: 'Going Local Long Island Community', content: 'p4-mostroof', term: 'g-goinglocallongislandco', members: 34000, at: '2026-12-29T11:30', week: 12, batch: 'b-261229-p4', link: 'body', groups: 7 },
+    d1787: { post: 'Once the crew leaves', group: 'Bethpage Moms', content: 'p2-oncethec', term: 'g-bethpagemoms', members: 10125, at: '2026-12-29T15:00', week: 12, batch: 'b-261229-p2', link: 'body', groups: 7 },
+    d1788: { post: 'Ready for another LI winter', group: 'Long Island Mom’s and Dad’s', content: 'p3-readyfor', term: 'g-longislandmomsanddads', members: 158000, at: '2026-12-30T08:00', week: 12, batch: 'b-261230-p3', link: 'body', groups: 7 },
+    d1789: { post: 'The socks photo', group: 'Best of Hampton Bays, NY', content: 'p9-thesocks', term: 'g-bestofhamptonbaysny', members: 39000, at: '2026-12-30T11:30', week: 12, batch: 'b-261230-p9', link: 'body', groups: 7 },
+    d1790: { post: 'What we found up there', group: 'Kings Park Downtown', content: 'p1-whatwefo', term: 'g-kingsparkdowntown', members: 14000, at: '2026-12-30T15:00', week: 12, batch: 'b-261230-p1', link: 'body', groups: 7 },
+    d1791: { post: 'As a father', group: 'Long Beach City', content: 'p8-asafathe', term: 'g-longbeachcity', members: 149000, at: '2026-12-31T08:00', week: 12, batch: 'b-261231-p8', link: 'body', groups: 7 },
+    d1792: { post: 'Before January 15', group: 'North Babylon Community Group', content: 'p7-beforeja', term: 'g-northbabyloncommunityg', members: 36000, at: '2026-12-31T11:30', week: 12, batch: 'b-261231-p7', link: 'body', groups: 7 },
+    d1793: { post: 'First company photo', group: 'Lindenhurst Moms', content: 'p6-firstcom', term: 'g-lindenhurstmoms', members: 13655, at: '2026-12-31T15:00', week: 12, batch: 'b-261231-p6', link: 'body', groups: 7 },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

@@ -1509,10 +1509,25 @@ async function handleSyncLeads(url, env) {
   }
 
   if (matched.length) {
+    // Upsert, never REPLACE. This statement names eight columns; the table has
+    // fifteen. INSERT OR REPLACE deletes the old row first, so running this
+    // over a lead the form had already written wiped its name, phone, email and
+    // address, and replaced a slug the form knew with the null AccuLynx gives.
+    // That happened to one December lead on Dec 28 2026.
+    //
+    // The form's slug comes from rtw_pid on the submission itself and is the
+    // better source, so an existing one wins; AccuLynx only fills a gap. The
+    // contact columns are not named here at all and are therefore left alone.
     await env.DB.batch(matched.map((r) => env.DB.prepare(
-      `INSERT OR REPLACE INTO leads
+      `INSERT INTO leads
          (job_id, created, day, lead_source, slug, town, trade, synced_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(job_id) DO UPDATE SET
+         lead_source = excluded.lead_source,
+         slug        = COALESCE(leads.slug,  excluded.slug),
+         town        = COALESCE(leads.town,  excluded.town),
+         trade       = COALESCE(leads.trade, excluded.trade),
+         synced_at   = excluded.synced_at`)
       .bind(r.job_id, r.created, r.day, r.lead_source, r.slug, r.town, r.trade,
             new Date().toISOString())));
   }

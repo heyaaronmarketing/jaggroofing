@@ -291,6 +291,11 @@ export async function handleStats(url, env, LINKS) {
 
 function tiles(r) {
   const perPost = r.postsLive ? r.totalLeads / r.postsLive : 0;
+  // Leads per month is the number JAGG is actually judged on, so it is stated
+  // outright instead of being left for the reader to work out. Short windows
+  // would turn one good Tuesday into "30 a month", so they get a dash.
+  const span = (Date.parse(r.to) - Date.parse(r.from)) / 86400000 + 1;
+  const monthly = span >= 14 ? r.totalLeads / (span / 30.44) : null;
   const cards = [
     ['Leads', fmt(r.totalLeads), r.totalLeads === 1 ? 'form submission' : 'form submissions'],
     // The headline is the in-area number, because a Suffolk roofer's prospect
@@ -305,7 +310,19 @@ function tiles(r) {
     ['Reach', fmt(r.reach),
       'members in groups we scheduled a post into \u2014 not people who saw one'],
     ['Clicks per post', one(r.postsLive ? r.totalClicks / r.postsLive : 0), 'per scheduled post'],
-    ['Leads per post', one(perPost), 'Ride the Wave did ' + one(1 / BENCH.postsPerLead)],
+    // Leads per post invited a comparison the two numbers cannot support. Ride
+    // the Wave's 0.2 comes from an export of posts that published. Ours counts
+    // cards we scheduled, and the Dec 17 GPP export put 38% of those in a
+    // group's approval queue, never published at all. Dividing by a denominator
+    // that includes posts nobody saw, and setting it beside a denominator that
+    // does not, understated the campaign roughly two-fold on the one tile an
+    // owner reads first. The benchmark moves to the rate it was actually
+    // measured on.
+    ['Leads per post', one(perPost),
+      'per scheduled post \u2014 not comparable to their 0.2, which counts posts that published'],
+    ['Leads per month', monthly === null ? '\u2014' : one(monthly),
+      monthly === null ? 'needs two weeks of campaign before this means anything'
+        : 'Ride the Wave did ' + fmt(BENCH.leadsPerMonth)],
   ];
   return '<div class="tiles">' + cards.map(([k, v, s]) =>
     `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div>`
@@ -420,8 +437,13 @@ function emailText(week, all, LINKS) {
     }
     L.push('');
   }
-  L.push(`Campaign to date: ${all.totalLeads} leads from ${all.postsLive} scheduled posts (${one(all.postsLive ? all.totalLeads / all.postsLive : 0)} per post).`);
-  L.push(`For reference, the previous vendor averaged about ${BENCH.leadsPerMonth} leads a month, roughly 1 lead per ${BENCH.postsPerLead} posts.`);
+  const allSpan = (Date.parse(all.to) - Date.parse(all.from)) / 86400000 + 1;
+  const allMonthly = all.totalLeads / (allSpan / 30.44);
+  L.push(`Campaign to date: ${all.totalLeads} leads from ${all.postsLive} scheduled posts`
+    + ` over ${Math.round(allSpan)} days — ${one(allMonthly)} leads a month.`);
+  L.push(`For reference, the previous vendor averaged about ${BENCH.leadsPerMonth} leads a month.`);
+  L.push(`Per-post rates are not compared: theirs counts posts that published, ours counts posts scheduled,`);
+  L.push(`and about 4 in 10 of ours sit in a group's approval queue.`);
   L.push('');
   L.push('Every lead above came in through the quote form and is already in AccuLynx under the Hey Aaron lead source.');
   return L.join('\n');

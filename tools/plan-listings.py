@@ -46,14 +46,14 @@ BODY = [
     "and no obligation to book anything.",
     "I'm Jacob Giannelli, owner of JAGG Roofing, Siding and Windows. License "
     "HI-73023. My family has been part of Suffolk County for over 100 years, so "
-    "I am not hard to find in February when you have a question about the work.",
+    "I am not hard to find in the spring when you have a question about the work.",
     "We go up, photograph everything, and walk you through what we found in "
     "plain terms before anyone talks about price. If a repair will get you "
     "another ten years, we will tell you that instead of selling you a roof.",
-    "We are also offering $1,000 off any full roof or full home siding "
-    "installation booked before January 15. Booked, not finished. We schedule "
-    "the work for when the weather cooperates, so a January booking can still "
-    "be a spring install.",
+    "Replacing your roof this year? We will pay the first $1,000 on any full "
+    "roof or full home siding installation booked before February 15. Booked, "
+    "not finished. We schedule the work for when the weather cooperates, so a "
+    "booking now can still be a spring install.",
 ]
 CTA = 'Book the free inspection here:'
 

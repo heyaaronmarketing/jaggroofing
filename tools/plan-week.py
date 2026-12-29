@@ -29,6 +29,10 @@ PAID = 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP'   # paid slots are placed by 
 DAYMAP = {'mon':0,'tue':1,'wed':2,'thu':3,'fri':4,'sat':5,'sun':6}
 SEASONAL = {'Black Friday','Thanksgiving Day','Thanksgiving table',
             'Merry Christmas from JAGG','Between Christmas and New Year'}
+# Superseded copy that still parses out of an older page. Without this the old
+# version keeps its place in the rotation beside the new one and goes back out
+# quoting a deadline that has passed.
+RETIRED = {'Before January 15'}      # -> "We’ll pay the first $1,000", Feb 15
 GREETING = re.compile(r'Hey Smithtown,')     # town-specific, never for a batch
 
 norm = lambda x: re.sub(r'[^a-z0-9]', '', (x or '').lower())
@@ -133,6 +137,15 @@ def post_library():
                 continue
             hp = re.findall(r'<p>(.*?)</p>', body.group(1), re.S)
             plain = html.unescape(dc.group(1)).replace('&#10;', '\n').split('\n\n')
+            # render() writes the CTA and the link as one block, separated by a
+            # single newline. The search below wants the link in a block of its
+            # own, so without this split the library cannot read a page the
+            # planner itself produced -- it silently fell back to the newest
+            # hand-authored page and the copy source froze at week 12. An edit
+            # to week 13 then changed nothing about week 14.
+            if plain and '\nhttps://go.jagg-roofing.com' in plain[-1]:
+                cta_, _, url_ = plain[-1].rpartition('\n')
+                plain = plain[:-1] + [cta_, url_]
             i = next((j for j, x in enumerate(plain)
                       if x.startswith('https://go.jagg-roofing.com')), None)
             if i is None or i < 2 or len(hp) < 2 or len(plain[:i-1]) != len(hp) - 1:
@@ -178,8 +191,10 @@ WEIGHTS = {
     'Most roofers say replace': 2,
     # Posted first on Dec 18-24, so every card is still inside its click window
     # and none of them can be judged yet. Weighted 2 to reach a verdict sooner,
-    # not because they have earned one.
-    'Before January 15': 2,
+    # not because they have earned one. "We'll pay the first $1,000" was titled
+    # "Before January 15" until the offer moved to February; a title naming a
+    # date has now been wrong twice, so this one does not name one.
+    'We’ll pay the first $1,000': 2,
     'Icicles and ice dams': 2,
     'What we found up there': 2,
 }
@@ -352,7 +367,7 @@ def main():
         return
 
     lib = post_library()
-    pool = [t for t in lib if t not in SEASONAL]
+    pool = [t for t in lib if t not in SEASONAL and t not in RETIRED]
     order = weighted_cycle(pool)
     def titles_for(ds, n):
         k = max(1, min(5, -(-n // 10)))

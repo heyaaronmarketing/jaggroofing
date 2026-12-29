@@ -30,12 +30,14 @@ INDEX = os.path.join(REPO, 'worker', 'index.js')
 TITLE = 'Free Roof Inspection - JAGG Roofing, Lic. HI-73023'
 PRICE = '0'
 CONDITION = 'New'
-PHOTO = 'p1'            # the pack that carries the roof-work shots
-ZIP = 'post1'
-# The photo packs lead with a family shot, which is right for a community post
-# and wrong here: Marketplace is browsed as a wall of thumbnails and the
-# thumbnail has to be the thing being listed. Jacob reorders in the composer.
-NOTE = 'Lead with a roof photo, not the family shot - the first image is the thumbnail.'
+PHOTO = 'pL'            # listing-photos.zip, built roof-first
+ZIP = 'listing'
+# The post packs lead with a family shot. That is right for a community post and
+# wrong here: Marketplace is browsed as a wall of thumbnails, so the first image
+# has to be the thing being listed. listing-photos.zip is ordered for that --
+# aerial finished roof, crew working, detail work -- with the one family frame
+# last. Upload in filename order and the thumbnail takes care of itself.
+NOTE = 'Upload in filename order (01 first). The first image is the Marketplace thumbnail.'
 # The January offer is quoted exactly as the post library states it. If that
 # wording ever changes, change it in both places or the listing will contradict
 # the posts running in the same groups the same week.

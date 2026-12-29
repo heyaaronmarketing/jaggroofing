@@ -142,6 +142,61 @@ def post_library():
     return lib
 
 
+WEIGHTS = {
+    # Relative share of placements, measured 2026-12-29 over every card dated on
+    # or before 2026-12-22 (1,224 placements, 765 human clicks, 15 leads that
+    # carried a slug). Default 1 for anything not named here.
+    #
+    #   post                          plc   clk  lead  clk/100  lead/100
+    #   Once the crew leaves           89    50     2     56.2      2.25
+    #   Four generations in Suffolk   150    97     3     64.7      2.00
+    #   As a father                   158   107     3     67.7      1.90
+    #   Ready for another LI winter    65    51     1     78.5      1.54
+    #   Most roofers say replace       82    60     1     73.2      1.22
+    #   First company photo           179   101     2     56.4      1.12
+    #   The socks photo               243   126     2     51.9      0.82
+    #   Just finished - full roof      94    73     0     77.7      0.00
+    #                       campaign 1224   765    15     62.5      1.23
+    #
+    # Nothing is dropped. Fifteen leads cannot separate 2.25 from 0.82 on their
+    # own -- that is two leads against two -- so these weights lean on the one
+    # measure that IS well powered, the click rate over 765 clicks, and use the
+    # lead rate only to order posts the click rate ties.
+    #
+    # The socks photo is the clear call: it took 243 placements, a fifth of
+    # everything ever posted, while sitting last on click rate AND last but one
+    # on leads. It drops from a ninth of the rotation to a twenty-second.
+    #
+    # Just finished - full roof earns the best click rate and has converted 0 of
+    # 73 clicks. That reads badly but is not yet significant (p = 0.24 against
+    # the campaign's 2% click-to-lead), so it keeps a share rather than losing
+    # one. Revisit it at ~150 clicks.
+    'Once the crew leaves': 3,
+    'Four generations in Suffolk': 3,
+    'As a father': 3,
+    'Ready for another LI winter': 2,
+    'Most roofers say replace': 2,
+    # Posted first on Dec 18-24, so every card is still inside its click window
+    # and none of them can be judged yet. Weighted 2 to reach a verdict sooner,
+    # not because they have earned one.
+    'Before January 15': 2,
+    'Icicles and ice dams': 2,
+    'What we found up there': 2,
+}
+
+
+def weighted_cycle(pool):
+    """Titles in rotation order, each repeated WEIGHTS[title] times.
+
+    Built in rounds -- every title once, then every title with weight >= 2, and
+    so on -- so the heavy posts are spread through the cycle instead of sitting
+    in a block. An unknown title gets weight 1, which is what the rotation did
+    for everything before this.
+    """
+    w = {t: WEIGHTS.get(t, 1) for t in pool}
+    return [t for r in range(max(w.values())) for t in sorted(pool) if w[t] > r]
+
+
 def chunk(lst, n):
     k, r = divmod(len(lst), n)
     out, i = [], 0
@@ -293,11 +348,18 @@ def main():
 
     lib = post_library()
     pool = [t for t in lib if t not in SEASONAL]
-    order = sorted(pool)
+    order = weighted_cycle(pool)
     def titles_for(ds, n):
         k = max(1, min(5, -(-n // 10)))
         i = (datetime.date.fromisoformat(ds).toordinal() * 3) % len(order)
-        return [order[(i + j) % len(order)] for j in range(k)]
+        out = []                       # the cycle repeats titles; a day must not
+        for j in range(len(order)):    # carry the same post twice
+            t = order[(i + j) % len(order)]
+            if t not in out:
+                out.append(t)
+                if len(out) == k:
+                    break
+        return out
     def times_for(k):
         return {1: ['9:00 AM'], 2: ['9:00 AM', '2:00 PM'],
                 3: ['8:00 AM', '11:30 AM', '3:00 PM'],

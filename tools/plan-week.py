@@ -264,7 +264,11 @@ def render(byday, lib, titles_for, times_for, week, start_slug):
 
 
 def splice(week, days):
-    """Replace each day's unpaid cards, keep the paid ones, refresh the counts."""
+    """Replace each day's dealt cards, keep the hand-placed ones, refresh counts.
+
+    Paid slots and Marketplace listings are both placed by hand -- the planner
+    never deals them -- so a rebuild has to carry them through or a week13 run
+    would silently delete every listing plan-listings.py put on the page."""
     path = os.path.join(REVIEW, 'week%d.html' % week)
     s = open(path).read()
     kept = set()
@@ -273,7 +277,8 @@ def splice(week, days):
         if m:
             end = s.find('</section>', m.start()) + 10
             seg = s[m.start():end]
-            paid = re.findall(r'<article class="card paid">.*?</article>', seg, re.S)
+            paid = re.findall(r'<article class="card (?:paid|listing)">.*?</article>',
+                              seg, re.S)
         else:                                    # a day the page does not have yet
             end = m2.end() if (m2 := re.search(r'<section class="day"', s)) else len(s)
             paid = []

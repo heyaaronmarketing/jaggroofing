@@ -56,9 +56,17 @@ export default {
       const day = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
       }).format(new Date());
+      // Take the HIGHEST week that claims today, not the first one found.
+      // Rebuilding a week leaves its old entries behind in LINKS -- they keep
+      // redirecting, which is the point -- and some of them carry a date that
+      // has since moved to a newer page. Taking the first match sent Today to
+      // week 12 for a day that now lives on week 13, and the page answered
+      // "nothing is scheduled".
       let week = null;
       for (const e of Object.values(LINKS)) {
-        if (e.at && e.at.slice(0, 10) === day) { week = e.week; break; }
+        if (e.at && e.at.slice(0, 10) === day && (week === null || e.week > week)) {
+          week = e.week;
+        }
       }
       if (!week) {
         return new Response(
@@ -1126,7 +1134,7 @@ const LINKS = {
   d1759: { post: 'What we found up there', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p13-whatwefound', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-21T17:00', week: 11, batch: 'b-261221-p8-asafather', link: 'body' },
   d1760: { post: 'Once the crew leaves', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p2-aftercare', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-23T18:35', week: 11, batch: 'b-261223-p9-socks', link: 'body' },
   d1761: { post: 'Between Christmas and New Year', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p11-betweenholidays', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-28T16:15', week: 12, batch: 'b-261228-p6-crew', link: 'body' },
-  d1762: { post: 'Before January 15', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p15-jan15', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-30T18:30', week: 12, batch: 'b-261230-p7-generations', link: 'body' },
+  d1762: { post: 'We’ll pay the first $1,000', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p15-jan15', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-30T18:30', week: 13, batch: 'b-261230-p7-generations', link: 'body' },
   d1763: { post: 'Merry Christmas from JAGG', group: 'SAINT JAMES / SMITHTOWN INFORMATIVE GROUP', content: 'p14-christmas', term: 'g-saintjamessmithtowninfor', members: 13000, at: '2026-12-24T16:00', week: 11, batch: 'b-261224-p14-christmas', link: 'body' },
     d1764: { post: 'The socks photo', group: 'Long Island History', content: 'p9-thesocks', term: 'g-longislandhistory', members: 318000, at: '2026-12-21T08:00', week: 11, batch: 'b-261221-p9', link: 'body', groups: 10 },
     d1765: { post: 'First company photo', group: 'SHIRLEY - MASTIC’S - MORICHES - SMITH POINT', content: 'p6-firstcom', term: 'g-shirleymasticsmoriches', members: 37000, at: '2026-12-21T10:30', week: 11, batch: 'b-261221-p6', link: 'body', groups: 10 },
@@ -1152,12 +1160,12 @@ const LINKS = {
     d1785: { post: 'Just finished - full roof', group: 'LONG ISLAND MOMS', content: 'p1-justfini', term: 'g-longislandmoms', members: 191000, at: '2026-12-29T08:00', week: 12, batch: 'b-261229-p1', link: 'body', groups: 8 },
     d1786: { post: 'Most roofers say replace', group: 'Going Local Long Island Community', content: 'p4-mostroof', term: 'g-goinglocallongislandco', members: 34000, at: '2026-12-29T11:30', week: 12, batch: 'b-261229-p4', link: 'body', groups: 7 },
     d1787: { post: 'Once the crew leaves', group: 'Bethpage Moms', content: 'p2-oncethec', term: 'g-bethpagemoms', members: 10125, at: '2026-12-29T15:00', week: 12, batch: 'b-261229-p2', link: 'body', groups: 7 },
-    d1788: { post: 'Ready for another LI winter', group: 'Long Island Mom’s and Dad’s', content: 'p3-readyfor', term: 'g-longislandmomsanddads', members: 158000, at: '2026-12-30T08:00', week: 12, batch: 'b-261230-p3', link: 'body', groups: 7 },
-    d1789: { post: 'The socks photo', group: 'Best of Hampton Bays, NY', content: 'p9-thesocks', term: 'g-bestofhamptonbaysny', members: 39000, at: '2026-12-30T11:30', week: 12, batch: 'b-261230-p9', link: 'body', groups: 7 },
-    d1790: { post: 'What we found up there', group: 'Kings Park Downtown', content: 'p1-whatwefo', term: 'g-kingsparkdowntown', members: 14000, at: '2026-12-30T15:00', week: 12, batch: 'b-261230-p1', link: 'body', groups: 7 },
-    d1791: { post: 'As a father', group: 'Long Beach City', content: 'p8-asafathe', term: 'g-longbeachcity', members: 149000, at: '2026-12-31T08:00', week: 12, batch: 'b-261231-p8', link: 'body', groups: 7 },
-    d1792: { post: 'Before January 15', group: 'North Babylon Community Group', content: 'p7-beforeja', term: 'g-northbabyloncommunityg', members: 36000, at: '2026-12-31T11:30', week: 12, batch: 'b-261231-p7', link: 'body', groups: 7 },
-    d1793: { post: 'First company photo', group: 'Lindenhurst Moms', content: 'p6-firstcom', term: 'g-lindenhurstmoms', members: 13655, at: '2026-12-31T15:00', week: 12, batch: 'b-261231-p6', link: 'body', groups: 7 },
+    d1788: { post: 'Ready for another LI winter', group: 'Long Island Mom’s and Dad’s', content: 'p3-readyfor', term: 'g-longislandmomsanddads', members: 158000, at: '2026-12-30T08:00', week: 13, batch: 'b-261230-p3', link: 'body', groups: 7 },
+    d1789: { post: 'The socks photo', group: 'Best of Hampton Bays, NY', content: 'p9-thesocks', term: 'g-bestofhamptonbaysny', members: 39000, at: '2026-12-30T11:30', week: 13, batch: 'b-261230-p9', link: 'body', groups: 7 },
+    d1790: { post: 'What we found up there', group: 'Kings Park Downtown', content: 'p1-whatwefo', term: 'g-kingsparkdowntown', members: 14000, at: '2026-12-30T15:00', week: 13, batch: 'b-261230-p1', link: 'body', groups: 7 },
+    d1791: { post: 'As a father', group: 'Long Beach City', content: 'p8-asafathe', term: 'g-longbeachcity', members: 149000, at: '2026-12-31T08:00', week: 13, batch: 'b-261231-p8', link: 'body', groups: 7 },
+    d1792: { post: 'Before January 15', group: 'North Babylon Community Group', content: 'p7-beforeja', term: 'g-northbabyloncommunityg', members: 36000, at: '2026-12-31T11:30', week: 13, batch: 'b-261231-p7', link: 'body', groups: 7 },
+    d1793: { post: 'First company photo', group: 'Lindenhurst Moms', content: 'p6-firstcom', term: 'g-lindenhurstmoms', members: 13655, at: '2026-12-31T15:00', week: 13, batch: 'b-261231-p6', link: 'body', groups: 7 },
     d1794: { post: 'Four generations in Suffolk', group: 'Long Island History', content: 'p7-fourgene', term: 'g-longislandhistory', members: 313000, at: '2027-01-01T09:00', week: 13, batch: 'b-270101-p7', link: 'body', groups: 10 },
     d1795: { post: 'Icicles and ice dams', group: 'Lindenhurst, NY - Events around town', content: 'p3-iciclesa', term: 'g-lindenhurstnyeventsaro', members: 47000, at: '2027-01-01T14:00', week: 13, batch: 'b-270101-p3', link: 'body', groups: 10 },
     d1796: { post: 'Most roofers say replace', group: 'Huntington Matters Community Forum', content: 'p4-mostroof', term: 'g-huntingtonmatterscommu', members: 115528, at: '2027-01-02T09:00', week: 13, batch: 'b-270102-p4', link: 'body', groups: 8 },

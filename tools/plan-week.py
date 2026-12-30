@@ -345,6 +345,25 @@ def main():
     # amount of weekday effort could ever reach. A weekend date is now allowed,
     # and allowed_weekdays() keeps unrestricted groups out of it.
 
+    # Week 12 ran to December 31 and week 13 started on December 30, so for two
+    # days there were two pages carrying the same date. No group was booked
+    # twice -- already_scheduled() saw to that -- but Jacob worked the older
+    # page, queued its cards, and never saw the newer one or the listings on
+    # it. A day belongs to exactly one page.
+    clash = []
+    for f in sorted(os.listdir(REVIEW)):
+        m = re.match(r'week(\d+)\.html$', f)
+        if not m or int(m.group(1)) == a.week:
+            continue
+        have = set(re.findall(r'<section class="day" data-date="([^"]+)"',
+                              open(os.path.join(REVIEW, f)).read()))
+        for ds, _ in plan:
+            if ds in have:
+                clash.append('%s is already on %s' % (ds, f))
+    if clash:
+        sys.exit('refusing to build two plans for one day:\n  ' + '\n  '.join(clash)
+                 + '\nMove those days onto this page or drop them from --days.')
+
     groups = load_groups()
     cands = candidates(groups, last_posted(os.path.expanduser(a.activity)),
                        already_scheduled(a.week))

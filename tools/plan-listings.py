@@ -140,6 +140,29 @@ def build(groups, day, week, start):
     return cards, links, mem_total
 
 
+def sort_by_time(seg):
+    """Put a day's cards in clock order.
+
+    Listings are appended, so without this the day reads 8:00, 11:45, 3:15,
+    7:00, 12:30, 6:00 -- and whoever is working the page top to bottom posts
+    the six o'clock listing after the seven o'clock card, or misses it."""
+    def mins(t):
+        m = re.match(r'(\d+):(\d+)\s*(AM|PM)', t.strip())
+        h, mi, ap = int(m.group(1)), int(m.group(2)), m.group(3)
+        if ap == 'PM' and h != 12:
+            h += 12
+        if ap == 'AM' and h == 12:
+            h = 0
+        return h * 60 + mi
+    cards = re.findall(r'<article class="card[^"]*">.*?</article>', seg, re.S)
+    if not cards:
+        return seg
+    head = seg[:seg.find(cards[0])]
+    keyed = [(mins(re.search(r'<span class="num">([^<]*)</span>', c).group(1)), i, c)
+             for i, c in enumerate(cards)]
+    return head + ''.join(c for _, _, c in sorted(keyed))
+
+
 def append_to_day(week, day, cards, mem_total):
     path = os.path.join(REVIEW, 'week%d.html' % week)
     s = open(path).read()
@@ -156,6 +179,7 @@ def append_to_day(week, day, cards, mem_total):
         dt.strftime('%A, %B %-d'), n_old + len(cards), g_old + len(cards),
         format(mem_old + mem_total, ','))
     seg = re.sub(r'<h2>.*?</h2>', h2, seg, count=1, flags=re.S) + ''.join(cards)
+    seg = sort_by_time(seg)       # Jacob works the page top to bottom
     s = s[:m.start()] + seg + s[end:]
     tp = len(re.findall(r'<article class="card', s))
     tg = len(re.findall(r'<span class="gname">', s))

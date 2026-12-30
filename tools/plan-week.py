@@ -75,14 +75,19 @@ def already_scheduled(skip_week):
 def allowed_weekdays(d):
     """Which weekdays this group's own rules permit.
 
-    A group that names no day gets Mon-Fri, not all seven. Saturday and Sunday
+    A group whose rules were read and say "Any day" gets all seven. A group
+    that names no day at all gets Mon-Fri, not all seven -- those two are not
+    the same thing, and lumping them together cost the weekend 25 groups whose
+    own rules allow it. Saturday and Sunday
     are reserved for groups whose rules actually name a weekend day, which is
     what "only groups that allow this" has to mean if it is to mean anything:
     a weekend slot spent on an unrestricted group is a slot not spent on one of
     the fifteen groups that can ONLY be reached at the weekend."""
     s = (d.get('days') or '').strip().lower()
-    if not s or s in ('\u2014', '-', 'any day', 'any'):
-        return set(range(5))
+    if s in ('any day', 'any'):
+        return set(range(7))       # the rules were read and they say any day
+    if not s or s in ('\u2014', '-'):
+        return set(range(5))       # no rule on record -- weekdays only
     return {v for k, v in DAYMAP.items() if k in s} or set(range(5))
 
 

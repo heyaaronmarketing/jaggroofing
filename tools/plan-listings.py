@@ -197,6 +197,13 @@ def add_links(links):
     open(INDEX, 'w').write(src)
 
 
+# PAUSED 2026-12-30. Three buy/sell groups cannot carry a listing every day
+# inside their own gaps: Center Moriches is 3 days, the two yard-sale groups
+# are 14. Running it daily put seven posts into Center Moriches in seven days.
+# Lift this once there are six or more buy/sell groups in the registry.
+PAUSED = True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--week', type=int, required=True)
@@ -204,6 +211,8 @@ def main():
     ap.add_argument('--groups', required=True)
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
+    if PAUSED:
+        sys.exit('plan-listings is paused -- see the note at the top of this file.')
 
     groups = read_groups(a.groups)
     if not groups:

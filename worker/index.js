@@ -1283,6 +1283,13 @@ const LINKS = {
     d1908: { post: 'Free roof inspection listing', group: 'Center Moriches Buy and Sell', content: 'listing-inspection', term: 'g-centermorichesbuyandse', members: 15000, at: '2027-01-04T17:00', week: 13, batch: 'l-270104', link: 'listing', groups: 1, kind: 'listing' },
     d1909: { post: 'Free roof inspection listing', group: 'Center Moriches Buy and Sell', content: 'listing-inspection', term: 'g-centermorichesbuyandse', members: 15000, at: '2027-01-05T12:30', week: 13, batch: 'l-270105', link: 'listing', groups: 1, kind: 'listing' },
     d1910: { post: 'Free roof inspection listing', group: 'Patchogue/ East Patchogue Virtual Yard Sale', content: 'listing-inspection', term: 'g-patchogueeastpatchogue', members: 26000, at: '2027-01-05T18:00', week: 13, batch: 'l-270105', link: 'listing', groups: 1, kind: 'listing' },
+    d1911: { post: 'What we found up there', group: 'Everything Babylon', content: 'p1-whatwefo', term: 'g-everythingbabylon', members: 6000, at: '2027-01-01T18:00', week: 13, batch: 'b-270101-p1', link: 'body', groups: 1 },
+    d1912: { post: 'What we found up there', group: 'Long Island History', content: 'p1-whatwefo', term: 'g-longislandhistory', members: 286000, at: '2027-01-03T17:30', week: 13, batch: 'b-270103-p1', link: 'body', groups: 6 },
+    d1913: { post: 'As a father', group: 'Selden Community-Post your Ads here', content: 'p8-asafathe', term: 'g-seldencommunitypostyou', members: 14528, at: '2027-01-03T19:30', week: 13, batch: 'b-270103-p8', link: 'body', groups: 5 },
+    d1914: { post: 'We’ll pay the first $1,000', group: 'Patchogue: From the Past to the Present', content: 'p7-wellpayt', term: 'g-patchoguefromthepastto', members: 51000, at: '2027-01-04T17:30', week: 13, batch: 'b-270104-p7', link: 'body', groups: 7 },
+    d1915: { post: 'What we found up there', group: 'Miller Place Community - The Towne Square', content: 'p1-whatwefo', term: 'g-millerplacecommunityth', members: 7366, at: '2027-01-04T19:30', week: 13, batch: 'b-270104-p1', link: 'body', groups: 6 },
+    d1916: { post: 'Four generations in Suffolk', group: 'Shirley/Mastic/Mastic Beach/Manorville/Moriches Community Group', content: 'p7-fourgene', term: 'g-shirleymasticmasticbea', members: 40000, at: '2027-01-05T17:30', week: 13, batch: 'b-270105-p7', link: 'body', groups: 8 },
+    d1917: { post: 'Icicles and ice dams', group: 'West Islip Dads', content: 'p3-iciclesa', term: 'g-westislipdads', members: 10086, at: '2027-01-05T19:30', week: 13, batch: 'b-270105-p3', link: 'body', groups: 8 },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

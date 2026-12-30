@@ -370,7 +370,10 @@ def main():
     pool = [t for t in lib if t not in SEASONAL and t not in RETIRED]
     order = weighted_cycle(pool)
     def titles_for(ds, n):
-        k = max(1, min(5, -(-n // 10)))
+        # One card per ~8 placements, up to six. At one per ten a 26-group day
+        # got three cards and sat idle from 8am to 1:30pm; the longer window
+        # only helps if there are enough cards to fill it.
+        k = max(1, min(6, -(-n // 8)))
         i = (datetime.date.fromisoformat(ds).toordinal() * 3) % len(order)
         out = []                       # the cycle repeats titles; a day must not
         for j in range(len(order)):    # carry the same post twice
@@ -381,10 +384,18 @@ def main():
                     break
         return out
     def times_for(k):
-        return {1: ['9:00 AM'], 2: ['9:00 AM', '2:00 PM'],
-                3: ['8:00 AM', '11:30 AM', '3:00 PM'],
-                4: ['8:00 AM', '11:00 AM', '2:00 PM', '5:00 PM'],
-                5: ['8:00 AM', '10:30 AM', '1:00 PM', '3:30 PM', '6:00 PM']}[k]
+        # 8:00 AM to 7:00 PM, evenly spread and rounded to the quarter hour.
+        # The old table stopped at 3:00 PM on a three-card day and 6:00 PM at
+        # the most, so the whole evening went unused -- and 15% of all human
+        # clicks land between 6pm and 10pm, on posts made hours earlier. The
+        # last slot is now always 7:00 PM, whatever the card count.
+        return {1: ['10:00 AM'],
+                2: ['10:00 AM', '7:00 PM'],
+                3: ['8:00 AM', '1:30 PM', '7:00 PM'],
+                4: ['8:00 AM', '11:45 AM', '3:15 PM', '7:00 PM'],
+                5: ['8:00 AM', '10:45 AM', '1:30 PM', '4:15 PM', '7:00 PM'],
+                6: ['8:00 AM', '10:15 AM', '12:30 PM', '2:30 PM', '4:45 PM',
+                    '7:00 PM']}[k]
 
     src = open(INDEX).read()
     start = max(int(x) for x in re.findall(r'\bd(\d{4}):\s*\{', src)) + 1

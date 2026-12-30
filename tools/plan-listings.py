@@ -74,11 +74,16 @@ def read_groups(path):
 
 
 def times_for(n):
-    """Spread across the 8am-9pm window, never closer than 20 minutes apart."""
+    """Spread across the afternoon, never closer than 20 minutes apart.
+
+    Deliberately NOT the post window. Post cards sit at 8:00 AM and 7:00 PM on
+    every weekday, and a listing scheduled on the same minute just queues
+    behind them. Afternoon also suits the format: buy/sell groups sort by most
+    recent, so a listing posted at 8am is buried by the time anyone browses."""
     if n == 1:
-        return [8 * 60 + 30]
-    step = max(20, (13 * 60) // (n - 1))
-    return [min(8 * 60 + step * i, 21 * 60) for i in range(n)]
+        return [17 * 60]                      # 5:00 PM, when the feed is busy
+    step = max(20, (330) // (n - 1))          # 12:30 PM to 6:00 PM
+    return [min(12 * 60 + 30 + step * i, 18 * 60) for i in range(n)]
 
 
 def hhmm(mins):

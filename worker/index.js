@@ -42,7 +42,8 @@ export default {
     // is the client's own copy for review and must open without a password.
     // Gate narrowly by exact prefix — gating all of /review/* once locked the
     // client out of their own review page.
-    for (const priv of ['/review/groups', '/review/stats', '/review/join', '/review/rules']) {
+    for (const priv of ['/review/groups', '/review/stats', '/review/join', '/review/rules',
+                        '/review/lookup']) {
       if (url.pathname === priv || url.pathname.startsWith(priv + '/')
           || url.pathname.startsWith(priv + '.')) {
         const gate = reviewGate(request, env, priv);
@@ -1290,6 +1291,7 @@ const LINKS = {
     d1915: { post: 'What we found up there', group: 'Miller Place Community - The Towne Square', content: 'p1-whatwefo', term: 'g-millerplacecommunityth', members: 7366, at: '2027-01-04T19:30', week: 13, batch: 'b-270104-p1', link: 'body', groups: 6 },
     d1916: { post: 'Four generations in Suffolk', group: 'Shirley/Mastic/Mastic Beach/Manorville/Moriches Community Group', content: 'p7-fourgene', term: 'g-shirleymasticmasticbea', members: 40000, at: '2027-01-05T17:30', week: 13, batch: 'b-270105-p7', link: 'body', groups: 8 },
     d1917: { post: 'Icicles and ice dams', group: 'West Islip Dads', content: 'p3-iciclesa', term: 'g-westislipdads', members: 10086, at: '2027-01-05T19:30', week: 13, batch: 'b-270105-p3', link: 'body', groups: 8 },
+    d1918: { post: 'As a father', group: 'Everything Babylon', content: 'p8-asafathe', term: 'g-everythingbabylon', members: 6000, at: '2027-01-04T18:00', week: 13, batch: 'b-270104-p8', link: 'body', groups: 1 },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

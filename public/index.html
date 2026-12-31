@@ -385,8 +385,37 @@ a.website-btn:hover{transform:translateY(1px)}
     border-color:#5d8cd9;background:rgba(93,140,217,.1)}
 
   #otherWrap{margin-top:7px}
-  .actions{margin-top:12px}
+
+  /* The submit button is PINNED.
+   *
+   * "Fits one screen" was measured against 375x812, which is the device
+   * screen, not what the browser shows. Safari's own chrome takes a large
+   * bite: an iPhone 14 shows about 659px and an SE about 553px. At 659 this
+   * form ended 147px below the fold, and no single fixed layout can fit a
+   * range that wide without deleting fields.
+   *
+   * position:sticky keeps the button in normal document flow -- it rides the
+   * bottom of the viewport while there is more form below, and settles into
+   * place at the end, so nothing is ever covered and no padding hack is
+   * needed. Chosen over position:fixed because fixed elements jump around on
+   * iOS when the keyboard opens, which is exactly when someone is filling
+   * this in.
+   */
+  .actions{
+    position:sticky;
+    bottom:0;
+    margin-top:12px;
+    padding:10px 0 calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to bottom,
+      rgba(26,30,35,0) 0%, var(--card-bg) 28%, var(--card-bg) 100%);
+    z-index:5;
+  }
   .submit{width:100%;min-height:52px}
+
+  /* a little more off the top, so there is less to scroll in the first place */
+  .logo-wrap img{max-height:48px}
+  h1.headline{font-size:20px}
+  .field{margin-top:10px}
 }
 </style>
 </head>

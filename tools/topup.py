@@ -29,6 +29,29 @@ def day_sections(s):
     return out
 
 
+def recount(s):
+    """Rewrite every day header and the page total from the cards actually there.
+
+    Inserting a card changes three counts and this script used to update none of
+    them, so a topped-up day kept the planner's original figures: week 14 read
+    "2 posts, 15 groups" on a day holding 3 cards and 16. Week 13 only looked
+    right because the numbers were repaired by hand afterwards, once per run.
+    """
+    for ds, seg in re.findall(r'<section class="day" data-date="(\d{4}-\d{2}-\d{2})">'
+                              r'(.*?)</section>', s, re.S):
+        cards = len(re.findall(r'<article class="card', seg))
+        groups = len(re.findall(r'<span class="gname">', seg))
+        mem = sum(int(x.replace(',', '')) for x in
+                  re.findall(r'<span class="gmem">([\d,]+) members</span>', seg))
+        new = ('<span class="dcount">%d posts \u00b7 %d groups \u00b7 %s members</span>'
+               % (cards, groups, format(mem, ',')))
+        s = s.replace(seg, re.sub(r'<span class="dcount">[^<]*</span>', new, seg, count=1), 1)
+    tc = len(re.findall(r'<article class="card', s))
+    tg = len(re.findall(r'<span class="gname">', s))
+    return re.sub(r'\b\d+ posts to \d+ groups',
+                  '%d posts to %d groups' % (tc, tg), s, count=1)
+
+
 def sort_by_time(seg):
     """Put a day's cards back in clock order after appending to it.
 
@@ -127,12 +150,14 @@ def main():
                            3: ['5:00 PM', '6:30 PM', '8:00 PM']}[k]
 
     rendered, links, _ = pw.render(byday, lib, titles_for, times_for, a.week, nxt)
+
     for ds, info in rendered.items():
         st, en = [(x[1], x[2]) for x in day_sections(s) if x[0] == ds][0]
         seg = s[st:en]
         add = info['cards']
         seg2 = seg.replace('</section>', add + '</section>') if '</section>' in seg else seg + add
         s = s[:st] + sort_by_time(seg2) + s[en:]
+    s = recount(s)
     open(path, 'w').write(s)
     pw.add_links(links)
     print('wrote', path, 'and', len(links), 'link records')

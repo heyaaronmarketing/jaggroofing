@@ -53,12 +53,64 @@ def placements(frm):
                 yield os.path.basename(f), d, html.unescape(nm)
 
 
+def structure(path):
+    """Cards outside a day section, and day headers that disagree with the cards.
+
+    A card appended after a day's </section> still LOOKS right on the week page,
+    because it renders just above the next day's heading. It is wrong in the one
+    place it matters: /review/today and ?day= filter by REMOVING the other
+    section.day elements, so a card outside every section is never removed and
+    shows up on every single day. That is how a paid card and a top-up card both
+    ended up on all seven days of week 13 while the week view looked correct.
+    """
+    s = open(path).read()
+    faults, depth = [], 0
+    for m in re.finditer(r'<section class="day"[^>]*>|</section>|<article class="card', s):
+        g = m.group(0)
+        if g.startswith('<section'):
+            depth += 1
+        elif g == '</section>':
+            depth -= 1
+        elif depth == 0:
+            faults.append('a card sits OUTSIDE every day section (offset %d)' % m.start())
+    for ds, seg in re.findall(r'<section class="day" data-date="(\d{4}-\d{2}-\d{2})">'
+                              r'(.*?)</section>', s, re.S):
+        c = len(re.findall(r'<article class="card', seg))
+        g = len(re.findall(r'<span class="gname">', seg))
+        dc = re.search(r'<span class="dcount">([^<]*)</span>', seg)
+        if dc and not re.match(r'%d posts \u00b7 %d groups' % (c, g), dc.group(1)):
+            faults.append('%s header says %r but holds %d cards / %d groups'
+                          % (ds, dc.group(1).split(' \u00b7 members')[0], c, g))
+    tc = len(re.findall(r'<article class="card', s))
+    tg = len(re.findall(r'<span class="gname">', s))
+    h = re.search(r'\b(\d+) posts to (\d+) groups', s)
+    if h and (int(h.group(1)) != tc or int(h.group(2)) != tg):
+        faults.append('page header says %r but holds %d cards / %d groups'
+                      % (h.group(0), tc, tg))
+    return faults
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--from', dest='frm', default=datetime.date.today().isoformat())
     a = ap.parse_args()
     frm = datetime.date.fromisoformat(a.frm)
     reg = registry()
+
+    bad = 0
+    # Only pages that still carry a day we are going to post. Weeks 1-8 are the
+    # retired series, and the live series changed its own header convention
+    # along the way -- week 9 reads "247 posts to 162 groups" meaning
+    # placements-then-groups, week 13 reads "45 posts to 277 groups" meaning
+    # cards-then-placements. Checking a page nobody posts from only buries the
+    # one finding that matters.
+    for f in sorted(glob.glob(os.path.join(REPO, 'public', 'review', 'week*.html'))):
+        dates = re.findall(r'<section class="day" data-date="(\d{4}-\d{2}-\d{2})"', open(f).read())
+        if not any(datetime.date.fromisoformat(d) >= frm for d in dates):
+            continue
+        for msg in structure(f):
+            print('STRUCTURE  %-14s %s' % (os.path.basename(f), msg))
+            bad += 1
 
     faults = {'day rule': [], 'promo banned': [], 'out of pool': [], 'not in registry': []}
     n = 0
@@ -77,7 +129,6 @@ def main():
 
     print('%d placements on or after %s, across %d week pages'
           % (n, frm, len({f for f, _, _ in placements(frm)})))
-    bad = 0
     for kind, rows in faults.items():
         print('\n%-16s %d' % (kind, len(rows)))
         for f, d, nm, extra in rows:

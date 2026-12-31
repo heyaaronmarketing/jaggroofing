@@ -337,7 +337,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--week', type=int, required=True)
     ap.add_argument('--days', required=True, help='YYYY-MM-DD:count,...')
-    ap.add_argument('--activity', required=True)
+    # Optional. There is no GPP export after 2026-12-17, and the week pages are
+    # the standing record of what has been placed -- already_scheduled() reads
+    # them, and candidates() takes whichever of the two is later. Leaving it out
+    # is the conservative reading: a planned placement counts as a post, which
+    # only makes the gap stricter, never looser.
+    ap.add_argument('--activity', default=None)
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
 
@@ -370,7 +375,10 @@ def main():
                  + '\nMove those days onto this page or drop them from --days.')
 
     groups = load_groups()
-    cands = candidates(groups, last_posted(os.path.expanduser(a.activity)),
+    last = last_posted(os.path.expanduser(a.activity)) if a.activity else {}
+    if not a.activity:
+        print('no --activity: group history comes from the week pages alone')
+    cands = candidates(groups, last,
                        already_scheduled(a.week))
     byday = deal(cands, plan)
 

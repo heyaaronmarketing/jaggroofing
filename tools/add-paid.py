@@ -136,7 +136,14 @@ def main():
     card = build(a.title, a.time, slug, copy_html, ph, zp)
     print('slug %s, title %r, photos %s' % (slug, a.title, zp))
 
-    newseg = _tu.sort_by_time(seg + card)
+    # The day regex captures up to the NEXT section, so seg ENDS with the
+    # current day's </section>. Appending the card after it puts the card
+    # outside every section.day -- where the ?day= filter, which works by
+    # removing other sections, can never take it off, so it showed on every
+    # single day view. Insert before the close, the way topup.py does.
+    newseg = _tu.sort_by_time(
+        seg.replace('</section>', card + '</section>', 1) if '</section>' in seg
+        else seg + card)
     n = len(re.findall(r'<span class="gname">', newseg))
     posts = len(re.findall(r'<article class="card', newseg))
     mem = sum(int(x.replace(',', '')) for x in

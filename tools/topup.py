@@ -81,6 +81,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--week', type=int, required=True)
     ap.add_argument('--from', dest='frm', default=datetime.date.today().isoformat())
+    # Jacob posts one group at a time, roughly eight minutes apart, from a
+    # single personal profile. Turning on the 150 groups of 31 December put 67
+    # of them on 1 January alone -- 79 groups in a day, over ten hours, well
+    # past the 50 of his heaviest day so far, and exactly the burst that gets a
+    # personal profile restricted. The cap spreads the overflow to the next
+    # legal day instead of stacking it on the emptiest one.
+    ap.add_argument('--max-per-day', type=int, default=50)
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
 
@@ -108,7 +115,8 @@ def main():
     for c in cands:
         opts = [(have[d][1] + len(placed[d]), d) for d in days
                 if datetime.date.fromisoformat(d).weekday() in c['days']
-                and c['free'] <= datetime.date.fromisoformat(d)]
+                and c['free'] <= datetime.date.fromisoformat(d)
+                and have[d][1] + len(placed[d]) < a.max_per_day]
         if opts:
             placed[min(opts)[1]].append(c)
     total = sum(len(v) for v in placed.values())

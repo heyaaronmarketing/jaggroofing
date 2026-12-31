@@ -101,8 +101,16 @@ def candidates(groups, last, sched):
         free = (datetime.date.fromisoformat(seen) + datetime.timedelta(days=gap)
                 if seen else datetime.date(2000, 1, 1))
         out.append({'n': d['n'], 'm': d.get('m') or 0, 'free': free,
-                    'days': allowed_weekdays(d), 'virgin': seen is None})
-    out.sort(key=lambda c: (not c['virgin'], -c['m']))
+                    'days': allowed_weekdays(d), 'virgin': seen is None,
+                    'tier': (d.get('tier') or '').upper()})
+    # Virgin groups still lead, but rank among themselves by what the audience
+    # is, not by how big it is. The 150 groups added on 31 December carry a
+    # tier: B reaches homeowners, A reaches other contractors, C reaches
+    # neither (nostalgia, for-sale, events). On size alone the week would open
+    # on a 182k events group and spend its best slot there. A blank tier is a
+    # group already proven in rotation, so it sorts ahead of all three.
+    TIER = {'': 0, 'B': 1, 'A': 2, 'C': 3}
+    out.sort(key=lambda c: (not c['virgin'], TIER.get(c['tier'], 1), -c['m']))
     return out
 
 

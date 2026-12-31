@@ -47,8 +47,17 @@ def main():
     if json.dumps(G, ensure_ascii=False, separators=(',', ':')) != m.group(1):
         sys.exit('rules.html JSON does not round-trip -- refusing to write')
 
-    have_id = {(re.search(r'/groups/(\d+)', g.get('u') or '') or [None, None])[1] for g in G}
-    have_nm = {norm(g['n']) for g in G}
+    have_id = {(re.search(r'/groups/(\d+)', g.get('u') or '') or [None, None])[1]
+               for g in G}
+    # Names are NOT unique and must never decide this. Long Island has three
+    # separate groups called "Long Island Events", two called "Long Island
+    # Marketplace", two "Long Island Small Business Owners". Deduping on the
+    # name dropped 6 real groups on 31 December and, worse, the read then
+    # matched their rules onto the surviving namesake by name -- so one row
+    # ended up holding the 122k group's URL beside the 69.8k group's rules and
+    # member count. Only fall back to the name for a registry row with no URL
+    # at all, where there is no ID to compare.
+    have_nm = {norm(g['n']) for g in G if not (g.get('u') or '').strip()}
     for g in G:
         g.setdefault('tier', '')          # existing rows rank ahead of untested
 
@@ -76,7 +85,7 @@ def main():
             'tier': tier,
         }
         added.append(row)
-        have_id.add(gid); have_nm.add(norm(name))
+        have_id.add(gid)   # not the name: see the dedupe note above
 
     from collections import Counter
     c = Counter(r['tier'] for r in added)

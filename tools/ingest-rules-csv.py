@@ -64,22 +64,42 @@ def norm(s):
     return s
 
 
+MONTHLY = re.compile(r'(\d+\w* of (each|the|every) month|each month|every month|monthly'
+                     r'|once a month|first \w+ of the month)', re.I)
+
+
 def parse_days(s):
     """'Saturday & Sunday' -> 'Sat/Sun'.  'Weekends' -> 'Sat/Sun'.
 
     Ranges matter: "Fri midnight-Sun midnight" names Friday and Sunday and means
     the whole weekend. Reading only the day words turned East Islip 11730 into
     Fri/Sun and would have dropped a Saturday it is allowed to post on.
+
+    Two traps the 31 December read walked into:
+      - "15th of each month" came back as Mon, because 'mon' sits inside
+        'month'. Holbrook Moms would have been posted to every Monday on the
+        strength of a rule that allows one day a month. Day words are matched
+        on a word boundary now, and a monthly rule returns no day at all --
+        the caller sets a 30-day gap and puts the wording on the card instead.
+      - "Any day" came back empty, which allowed_weekdays() reads as "no rule
+        on record" and holds to Mon-Fri. Three groups that say in writing they
+        take a post any day were losing their weekends to that.
     """
-    t = (s or '').lower()
-    found = {full for key, full in DAYS if key in t}
+    t = (s or '').lower().strip()
+    if not t:
+        return ''
+    if MONTHLY.search(t):
+        return ''                      # not a weekday rule; the caller handles it
+    if re.fullmatch(r'any( ?day| ?time)?s?', t) or 'any day' in t or 'any time' in t:
+        return 'Any day'
+    found = {full for key, full in DAYS if re.search(r'\b' + key, t)}
     if 'weekend' in t:
         found |= {'Sat', 'Sun'}
     if 'weekday' in t:
         found |= {'Mon', 'Tue', 'Wed', 'Thu', 'Fri'}
     # a dash or "to"/"until" between two day words spans every day between them
     if re.search(r'[-\u2013\u2014]|\bto\b|\buntil\b', t) and len(found) >= 2:
-        seen = [full for key, full in DAYS if key in t]
+        seen = [full for key, full in DAYS if re.search(r'\b' + key, t)]
         pos = [ORDER.index(d) for d in seen]
         found |= set(ORDER[min(pos):max(pos) + 1])
     return '/'.join(d for d in ORDER if d in found)
@@ -112,7 +132,7 @@ def main():
     by_name = {norm(g['n']): g for g in G}
 
     changes, added, unchanged = [], [], 0
-    bans, unreadable = [], []
+    bans, unreadable, monthly = [], [], []
     for r in csv.DictReader(open(a.csvfile)):
         name = (r.get('group_name') or '').strip()
         if not name:
@@ -157,6 +177,14 @@ def main():
 
         setf('days', days)
         setf('m', mem)
+        if MONTHLY.search(r.get('allowed_days') or '') or \
+           MONTHLY.search((r.get('eligibility_notes') or '')[:200]):
+            # No weekday model can say "the 15th". A 30-day gap at least keeps
+            # the cadence the group asked for, and the wording goes on the card.
+            if (g.get('gap') or 0) < 30:
+                d.append('gap %r -> 30 (monthly rule)' % g.get('gap'))
+                g['gap'] = 30
+            monthly.append(name)
         # 'rule' holds the group's FULL rules as harvested -- every clause, not
         # just the advertising one. The CSV carries the advertising clause only,
         # so writing it into 'rule' would throw away the rest (Huntington
@@ -211,6 +239,9 @@ def main():
     print('\nFLAGGED, still in rotation, rules say no advertising: %d' % len(bans))
     for name, mem in bans:
         print('    %-52s %s members' % (name[:52], format(mem, ',')))
+    print('monthly-only rule, gap set to 30 days: %d' % len(monthly))
+    for name in monthly:
+        print('    %s' % name[:60])
     print('could not be read, left untouched: %d' % len(unreadable))
     for name in unreadable:
         print('    %s' % name[:60])

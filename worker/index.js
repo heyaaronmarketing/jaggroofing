@@ -1336,6 +1336,7 @@ const LINKS = {
     d1960: { post: 'Most roofers say replace', group: 'East Quogue News', content: 'p4-mostroof', term: 'g-eastquoguenews', members: 90900, at: '2027-01-11T19:30', week: 14, batch: 'b-270111-p4', link: 'body', groups: 6 },
     d1961: { post: 'We’ll pay the first $1,000', group: 'Long Island New York Sunrises and Sunsets - (LINYSS)', content: 'p7-wellpayt', term: 'g-longislandnewyorksunri', members: 114900, at: '2027-01-12T17:30', week: 14, batch: 'b-270112-p7', link: 'body', groups: 7 },
     d1962: { post: 'What we found up there', group: 'Copiague Moms', content: 'p1-whatwefo', term: 'g-copiaguemoms', members: 65200, at: '2027-01-12T19:30', week: 14, batch: 'b-270112-p1', link: 'body', groups: 6 },
+    d1963: { post: 'The socks photo', group: 'Ronkonkoma Neighborhood  Watch 11779', content: 'p9-thesocks', term: 'g-ronkonkomaneighborhood', members: 7800, at: '2027-01-04T18:00', week: 13, batch: 'b-270104-p9', link: 'body', groups: 2 },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

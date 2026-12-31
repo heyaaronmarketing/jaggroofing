@@ -81,6 +81,7 @@ export default {
       return handleStats(url, env, LINKS);
     }
 
+    if (url.pathname === '/api/group-campaign.json') return handleGroupCampaign(env);
     if (url.pathname === '/api/geo') return handleGeo(url);
     if (url.pathname === '/api/lookups') return handleLookups(url, env);
     if (url.pathname === '/api/job-owner') return handleJobOwner(url, env);
@@ -116,6 +117,200 @@ export default {
 };
 
 /* ---------------------------------------------------------------- helpers */
+
+/* ===================================================================== *
+ * /api/group-campaign.json
+ *
+ * A public, aggregates-only feed of how this Facebook-group campaign is
+ * actually performing, for Hey Aaron! Marketing's own site to consume and
+ * promote. Deliberately BESPOKE rather than the schema-1.1 case-study feed
+ * the other clients serve: that one is built around Google clicks and AI
+ * citations and would bake an empty page for a campaign measured in posts,
+ * groups and quote requests.
+ *
+ * Everything is computed live from D1 and LINKS on each request, so it is
+ * current to the last Done click rather than to the last deploy.
+ *
+ * WHAT IS DELIBERATELY NOT IN HERE, and must stay out:
+ *   - group names, group ids, or the posting schedule. The vetted group list
+ *     is the whole competitive asset of the service, and it also maps the
+ *     client's own Facebook membership.
+ *   - anything about an individual lead: no names, phones, emails, addresses,
+ *     or town names. Town COUNT only -- a town name beside a date is close to
+ *     an identity in a small Suffolk hamlet.
+ *   - post titles. The creative is the other half of the service.
+ * ===================================================================== */
+const CAMPAIGN = {
+  id: 'jagg-roofing',
+  client: 'JAGG Roofing, Siding & Windows',
+  trade: 'Roofing, siding and windows',
+  market: 'Suffolk County, Long Island, NY',
+  service: 'Facebook group marketing',
+  operator: 'Hey Aaron! Marketing',
+  started: '2026-11-05',
+  // The live pool, refreshed by tools/campaign-meta.py when it changes.
+  // Excludes the one group that charges for posts: "in rotation" means the
+  // organic audience the service earns, not a slot that was bought.
+  // Distinct groups and their real combined membership -- unlike the
+  // per-placement figure below, this one counts each group exactly once.
+  pool: { groups: 328, combined_membership: 3531566, as_of: '2026-12-31' },
+};
+
+async function handleGroupCampaign(env) {
+  if (!env.DB) return json({ ok: false, error: 'No database binding' }, 503);
+
+  let done, clicks, leads, funnel;
+  try {
+    const [a, b, c, d] = await Promise.all([
+      env.DB.prepare('SELECT slug FROM placements_done').all(),
+      env.DB.prepare('SELECT day, COUNT(*) AS total, '
+        + 'SUM(CASE WHEN bot = 0 THEN 1 ELSE 0 END) AS human '
+        + 'FROM clicks GROUP BY day').all(),
+      env.DB.prepare('SELECT day, slug, town FROM leads').all(),
+      env.DB.prepare('SELECT '
+        + 'COUNT(DISTINCT sid) AS landed, '
+        + 'COUNT(DISTINCT CASE WHEN step BETWEEN 1 AND 5 THEN sid END) AS started, '
+        + 'COUNT(DISTINCT CASE WHEN step = 99 THEN sid END) AS submitted '
+        + 'FROM funnel').all(),
+    ]);
+    done = a.results || []; clicks = b.results || [];
+    leads = c.results || []; funnel = (d.results || [])[0] || {};
+  } catch (e) {
+    return json({ ok: false, error: 'query failed', detail: String(e && e.message) }, 500);
+  }
+
+  // Posts actually PUBLISHED, not scheduled. A card is one post written once
+  // and placed in N groups, so posts and placements are different numbers and
+  // both are reported.
+  let posts = 0, placements = 0, membership = 0, legacy = 0, paidPlacements = 0;
+  const dayPlace = Object.create(null);
+  for (const row of done) {
+    const L = LINKS[row.slug];
+    if (!L) { legacy++; continue; }   // retired w-series, pre-dates LINKS
+    posts++;
+    placements += L.groups || 1;
+    membership += L.members || 0;
+    // Paid slots are DERIVED, never asserted. The campaign is organic today,
+    // but three bought placements are already scheduled for January, so a
+    // hardcoded "ad_spend: 0" would quietly turn into a false claim the first
+    // time one of them is marked done. This figure moves on its own.
+    if (/paid/i.test(L.content || '') || /paid/i.test(L.batch || '')) {
+      paidPlacements += L.groups || 1;
+    }
+    const d = (L.at || '').slice(0, 10);
+    if (d) dayPlace[d] = (dayPlace[d] || 0) + (L.groups || 1);
+  }
+
+  const humanClicks = clicks.reduce((a, r) => a + (r.human || 0), 0);
+  const allClicks = clicks.reduce((a, r) => a + (r.total || 0), 0);
+  const attributed = leads.filter((l) => l.slug).length;
+  const towns = new Set(leads.map((l) => l.town).filter(Boolean)).size;
+
+  const today = new Date();
+  const start = new Date(CAMPAIGN.started + 'T00:00:00Z');
+  const days = Math.max(1, Math.round((today - start) / 86400000));
+
+  // One row per day, newest last, so the consuming site can chart it.
+  const dayKeys = new Set([...Object.keys(dayPlace),
+    ...clicks.map((r) => r.day), ...leads.map((l) => l.day)].filter(Boolean));
+  const clickBy = Object.create(null);
+  for (const r of clicks) clickBy[r.day] = r.human || 0;
+  const leadBy = Object.create(null);
+  for (const l of leads) leadBy[l.day] = (leadBy[l.day] || 0) + 1;
+  const daily = [...dayKeys].sort().map((d) => ({
+    date: d,
+    placements: dayPlace[d] || 0,
+    clicks: clickBy[d] || 0,
+    quote_requests: leadBy[d] || 0,
+  }));
+
+  const per = (n, d, dp) => (d > 0 ? Number((n / d).toFixed(dp == null ? 1 : dp)) : null);
+
+  const body = {
+    schema: 'fb-group-campaign/1.0',
+    generated_at: new Date().toISOString(),
+    campaign: {
+      id: CAMPAIGN.id,
+      client: CAMPAIGN.client,
+      trade: CAMPAIGN.trade,
+      market: CAMPAIGN.market,
+      service: CAMPAIGN.service,
+      operator: CAMPAIGN.operator,
+      started: CAMPAIGN.started,
+      days_running: days,
+      status: 'live',
+    },
+    headline: {
+      posts_published: posts,
+      group_placements: placements,
+      groups_in_rotation: CAMPAIGN.pool.groups,
+      audience_in_rotation: CAMPAIGN.pool.combined_membership,
+      clicks: humanClicks,
+      quote_requests: attributed,
+      towns_producing_leads: towns,
+      organic_placements: placements - paidPlacements,
+      paid_placements: paidPlacements,
+    },
+    totals: {
+      posts_published: posts,
+      group_placements: placements,
+      membership_per_placement: membership,
+      clicks_human: humanClicks,
+      clicks_all_including_bots: allClicks,
+      quote_requests_attributed: attributed,
+      quote_requests_all_sources: leads.length,
+      organic_placements: placements - paidPlacements,
+      paid_placements: paidPlacements,
+      landed_on_quote_page: funnel.landed || 0,
+      started_the_form: funnel.started || 0,
+      submitted_the_form: funnel.submitted || 0,
+      legacy_posts_not_counted: legacy,
+    },
+    rates: {
+      placements_per_week: per(placements, days / 7),
+      clicks_per_100_placements: per(humanClicks * 100, placements),
+      placements_per_quote_request: attributed ? Math.round(placements / attributed) : null,
+      form_completion_pct: funnel.started
+        ? Number(((funnel.submitted / funnel.started) * 100).toFixed(1)) : null,
+    },
+    pool_as_of: CAMPAIGN.pool.as_of,
+    daily,
+    definitions: {
+      posts_published: 'Posts written and actually published, confirmed by the '
+        + 'operator marking them done. Scheduled-but-unposted work is excluded.',
+      group_placements: 'One post placed in one group. A single post placed in '
+        + 'eight groups counts as one post and eight placements.',
+      groups_in_rotation: 'Distinct Facebook groups currently eligible to '
+        + 'receive a post, each counted once.',
+      audience_in_rotation: 'Combined membership of those distinct groups, each '
+        + 'group counted ONCE. This is the honest audience figure.',
+      membership_per_placement: 'Combined membership summed over every '
+        + 'placement, so a group counts again each time it is posted to. It is '
+        + 'NOT unique people and must never be described as people reached.',
+      clicks: 'Clicks on a campaign tracking link with known bots excluded. '
+        + 'clicks_all_including_bots is published alongside it so the filtering '
+        + 'is visible rather than taken on trust.',
+      quote_requests: 'Quote forms submitted that carry a campaign tracking id. '
+        + 'quote_requests_all_sources counts every quote the business received '
+        + 'in the period, including walk-ins and referrals this campaign cannot '
+        + 'claim credit for.',
+      organic_placements: 'Posts placed in community groups at no media cost. '
+        + 'This is the bulk of the service.',
+      paid_placements: 'Placements in a group that charges for business posts. '
+        + 'Counted from the data, not asserted, so the split stays true as soon '
+        + 'as a bought slot runs. No dollar figure is published here because '
+        + 'the feed does not hold one -- do not infer spend from this number.',
+    },
+  };
+
+  return new Response(JSON.stringify(body, null, 2), {
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'access-control-allow-origin': '*',
+      'cache-control': 'public, max-age=1800',
+    },
+  });
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {

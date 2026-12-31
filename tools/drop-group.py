@@ -55,6 +55,15 @@ def main():
     for card in re.findall(r'<article class="card[^"]*">.*?</article>', body, re.S):
         new = fix_card(card, a.group)
         if new:
+            # A card whose last group goes is a dead line on the page: it still
+            # renders a time, a title, a copy block and a Done button with
+            # nothing to post. Dropping the 106 non-member groups emptied five
+            # cards at once, and the 8:00 AM slot on 1 January went live reading
+            # "0 groups" before this was caught. Take the whole card away.
+            if not re.search(r'<span class="gname">', new):
+                print('card %s had only %r left -- removing the card'
+                      % ((re.search(r'data-slug="([^"]+)"', new) or [None, '?'])[1], a.group))
+                new = ''
             body = body.replace(card, new, 1)
             # the day header counts members too
             gl = re.findall(r'<span class="gmem">([\d,]+) members</span>', body)

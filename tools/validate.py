@@ -56,6 +56,8 @@ def placements(frm):
 def structure(path):
     """Cards outside a day section, and day headers that disagree with the cards.
 
+    An emptied card is the other way round: it renders fully and posts nothing.
+
     A card appended after a day's </section> still LOOKS right on the week page,
     because it renders just above the next day's heading. It is wrong in the one
     place it matters: /review/today and ?day= filter by REMOVING the other
@@ -81,6 +83,11 @@ def structure(path):
         if dc and not re.match(r'%d posts \u00b7 %d groups' % (c, g), dc.group(1)):
             faults.append('%s header says %r but holds %d cards / %d groups'
                           % (ds, dc.group(1).split(' \u00b7 members')[0], c, g))
+    for card in re.findall(r'<article class="card[^"]*">.*?</article>', s, re.S):
+        if not re.search(r'<span class="gname">', card):
+            faults.append('card %s is EMPTY -- a time, a title and a Done button '
+                          'with nothing to post'
+                          % (re.search(r'data-slug="([^"]+)"', card) or [None, '?'])[1])
     tc = len(re.findall(r'<article class="card', s))
     tg = len(re.findall(r'<span class="gname">', s))
     h = re.search(r'\b(\d+) posts to (\d+) groups', s)

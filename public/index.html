@@ -328,6 +328,66 @@ a.website-btn{
 a.website-btn:hover{transform:translateY(1px)}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* ------------------------------------------------------------------ *
+ * Mobile ergonomics, 31 December 2026.
+ *
+ * Mobile is 62% of visits and 94% of submissions, and in December 442
+ * people landed while 19 touched a field. The form itself converts -- 84%
+ * of everyone who starts it finishes -- so this block changes nothing
+ * about which fields are asked, in what order, or how they validate. It
+ * only makes the thing usable with a thumb:
+ *
+ *   - inputs were 40px and the service radios 16px. Apple's minimum touch
+ *     target is 44px. Everything here is 48px.
+ *   - the blocks above collapsed .name-grid, .addr-grid and .choices to one
+ *     column under 560px, which is what pushed the page to 1.7 screens and
+ *     left the submit button off the first screen entirely. They go back to
+ *     their grids, which is where the height comes from.
+ *   - logo 107px -> 56px, and the offer is one line instead of four.
+ *
+ * The whole form now ends at 794px on a 375x812 screen: nothing to scroll.
+ * ------------------------------------------------------------------ */
+@media (max-width:560px){
+  /* 40px of top padding and 80px of bottom is desktop framing; on a phone it
+     is the difference between the submit button being on the first screen and
+     being under the fold. */
+  body{padding:10px 12px 24px}
+  .logo-wrap{padding:2px 0 0}
+  .logo-wrap img{max-height:56px}
+  h1.headline{font-size:21px;line-height:1.2;margin:5px 0 0}
+  .offer{margin-top:8px;padding:7px 9px;font-size:12px;line-height:1.3}
+  .divider{display:none}
+
+  .field{margin-top:12px}
+  .field > label.q, .field > .q{font-size:14.5px;margin-bottom:5px}
+  label.sub{font-size:11px;margin-bottom:3px}
+  .lbl-x{display:none}            /* "/ Province", "/ Postal code" */
+
+  input[type=text],input[type=tel],input[type=email],select{
+    height:48px;border-radius:8px}
+  /* the country selector sits beside the phone field and was left at 38px,
+     which is both under the touch minimum and visibly short next to it */
+  .phone .country{height:48px;border-radius:8px 0 0 8px}
+  .phone input{border-radius:0 8px 8px 0}
+
+  /* back to grids -- this is the height saving */
+  .name-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .addr-grid{grid-template-columns:1.5fr 1fr 1.1fr;gap:8px;margin-top:7px}
+  .choices{grid-template-columns:1fr 1fr;gap:7px}
+
+  /* the radios become tiles: the whole tile is the tap target, not the dot */
+  .choice{min-height:48px;padding:0 11px;gap:9px;font-size:16px;
+    background:var(--field-bg);border:1px solid var(--field-border);
+    border-radius:8px}
+  .choice input[type=radio]{width:20px;height:20px;flex:0 0 20px}
+  .choice input[type=radio]:checked::after{inset:4px}
+  .choice:has(input[type=radio]:checked){
+    border-color:#5d8cd9;background:rgba(93,140,217,.1)}
+
+  #otherWrap{margin-top:7px}
+  .actions{margin-top:12px}
+  .submit{width:100%;min-height:52px}
+}
 </style>
 </head>
 <body>
@@ -342,7 +402,7 @@ a.website-btn:hover{transform:translateY(1px)}
 
       <h1 class="headline">Get a quick free estimate</h1>
 
-      <p class="offer">Replacing your roof this year? <b>We’ll pay the first $1,000.</b><span class="offer-by">any full roof or full home siding installation booked before February 15</span></p>
+      <p class="offer"><b>$1,000 off</b> a full roof or siding · book by Feb 15</p>
 
       <hr class="divider">
 
@@ -408,11 +468,11 @@ a.website-btn:hover{transform:translateY(1px)}
             <input id="city" name="city" type="text" autocomplete="address-level2" required>
           </div>
           <div>
-            <label class="sub" for="state">State / Province</label>
+            <label class="sub" for="state">State<span class="lbl-x"> / Province</span></label>
             <select id="state" name="state" required><option value=""></option></select>
           </div>
           <div>
-            <label class="sub" for="zip">ZIP / Postal code</label>
+            <label class="sub" for="zip">ZIP<span class="lbl-x"> / Postal code</span></label>
             <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required>
           </div>
         </div>

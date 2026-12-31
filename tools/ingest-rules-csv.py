@@ -31,6 +31,28 @@ ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 # phrases that mean "this group is not available to JAGG", not "posting is limited"
 DISQUALIFY = re.compile(r'(does not qualify|doesn.t qualify|out of scope|out of area)', re.I)
 
+# A stated no-advertising rule is RECORDED, never acted on. Aaron's call on
+# 31 December, and the numbers back him: of the 24 groups whose rules say no
+# promo, 0% are still members, but that holds for the 17 never posted to as
+# much as the 7 that were, so posting is not the variable; and every one of the
+# 128 groups posted to twice or more is still a member. A rule text is not
+# evidence that a post will be removed. Only a fact is: the post taken down, an
+# admin refusing, or the account removed from the group. So this flags the
+# group and leaves it in rotation.
+BANNED = re.compile(r'\b(no (advertis|promot|solicit|business post|self.?promo|spam)'
+                    r'|not? (advertis|promot|solicit)'
+                    r'|advertis\w*,? ?(is|are)? ?(not|never) (allowed|permitted)'
+                    r'|(prohibit|forbidden|banned)'
+                    r'|zero tolerance for (ads|advertis|promo))', re.I)
+UNREADABLE = ('not readable', 'unreadable', 'could not read', 'not read')
+
+
+def banned(days_raw, verbatim, elig):
+    """Did the read come back saying this group will not take a promo post?"""
+    if (days_raw or '').strip().upper() in ('NONE', 'NO', 'NEVER'):
+        return True
+    return bool(BANNED.search(verbatim or '') or BANNED.search(elig or ''))
+
 
 def norm(s):
     s = (s or '').lower()
@@ -79,10 +101,18 @@ def main():
     a = ap.parse_args()
 
     src, m, G = load()
-    by_id = {str(g.get('g') or '').strip(): g for g in G if str(g.get('g') or '').strip()}
+    # Match on the group ID out of the URL. This used to read the 'g' field,
+    # which is a GRADE letter (T, F, C...) and only ever held an ID on two rows
+    # by accident, so every match really fell through to the name -- and a group
+    # that had renamed itself quietly became a second registry row.
+    def url_id(g):
+        m = re.search(r'/groups/(\d+)', g.get('u') or '')
+        return m.group(1) if m else None
+    by_id = {url_id(g): g for g in G if url_id(g)}
     by_name = {norm(g['n']): g for g in G}
 
     changes, added, unchanged = [], [], 0
+    bans, unreadable = [], []
     for r in csv.DictReader(open(a.csvfile)):
         name = (r.get('group_name') or '').strip()
         if not name:
@@ -94,6 +124,7 @@ def main():
         elig = (r.get('eligibility_notes') or '').strip()
         verb = (r.get('promo_rule_verbatim') or '').strip()
         url = (r.get('group_url') or '').strip()
+        vis = (r.get('visibility') or '').strip().lower()
         bad = bool(DISQUALIFY.search(elig))
 
         g = by_id.get(gid) or by_name.get(norm(name))
@@ -142,12 +173,26 @@ def main():
             g['notes'] = ' | '.join(x for x in [(g.get('notes') or '').strip(), stamp] if x)
         if not g.get('u') and url:
             setf('u', url)
-        if bad:
+        if vis in UNREADABLE:
+            # Nothing was read, so claim nothing. Left as it stands the group
+            # keeps its 'Untested' status and its weekday-only default, instead
+            # of being promoted to "Allowed with limits" on a blank row.
+            unreadable.append(name)
+        elif bad:
             if g.get('pool') is not False:
                 d.append('pool %r -> False' % g.get('pool'))
                 g['pool'] = False
             setf('status', 'Not eligible \u2014 see cond')
             setf('why', elig)
+        elif banned(r.get('allowed_days'), verb, elig):
+            # Flagged, NOT pulled: pool and promo are left exactly as they are.
+            setf('status', 'Rules say no promo \u2014 testing anyway')
+            setf('why', 'rule on record says no advertising (%s); kept in '
+                        'rotation at Aaron\'s call 2026-12-31, to be pulled '
+                        'only on a fact: post removed, admin refusal, or '
+                        'removal from the group'
+                        % (verb or elig or 'wording not captured')[:90])
+            bans.append((name, mem))
         else:
             setf('status', 'Allowed with limits')
             setf('promo', 'allowed')
@@ -163,6 +208,12 @@ def main():
     print('\nadded as NOT JOINED: %d' % len(added))
     for name, mem, days in added:
         print('    %-52s %-9s %s' % (name[:52], format(mem, ','), days))
+    print('\nFLAGGED, still in rotation, rules say no advertising: %d' % len(bans))
+    for name, mem in bans:
+        print('    %-52s %s members' % (name[:52], format(mem, ',')))
+    print('could not be read, left untouched: %d' % len(unreadable))
+    for name in unreadable:
+        print('    %s' % name[:60])
     print('changed: %d   already correct: %d   registry now: %d'
           % (len(changes), unchanged, len(G)))
 

@@ -412,6 +412,26 @@ a.website-btn:hover{transform:translateY(1px)}
   }
   .submit{width:100%;min-height:52px}
 
+  /* Aaron, 31 December: drop "What's your name?", "Best phone number to
+   * contact you?", "Your email please?" and "What's your home address?" on
+   * mobile. Four lines at ~24px each.
+   *
+   * CLIPPED, not display:none. For name and address the .q is a plain span
+   * and the inputs carry their own <label class="sub"> ("First name",
+   * "Address"), so nothing is lost either way -- but for phone and email the
+   * .q IS the field's <label for>, and display:none would take it out of the
+   * accessibility tree and leave a screen reader with an unlabelled input.
+   * Clipping keeps the label for assistive tech and takes the pixels back.
+   * The sighted cue is the placeholder: "000 000-0000", "Your email here".
+   *
+   * "What services are you interested in?" stays -- the radio tiles have no
+   * other label at all.
+   */
+  .q-hide-mobile{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+
   /* a little more off the top, so there is less to scroll in the first place */
   .logo-wrap img{max-height:48px}
   h1.headline{font-size:20px}
@@ -439,7 +459,7 @@ a.website-btn:hover{transform:translateY(1px)}
            separately, and splitting one string on a space got compound
            surnames wrong and wrote a single word into both. -->
       <div class="field">
-        <span class="q">What's your name? <span class="req">*</span></span>
+        <span class="q q-hide-mobile">What's your name? <span class="req">*</span></span>
         <div class="name-grid">
           <div>
             <label class="sub" for="firstName">First name</label>
@@ -455,7 +475,7 @@ a.website-btn:hover{transform:translateY(1px)}
 
       <!-- Phone -->
       <div class="field">
-        <label class="q" for="phone">Best phone number to contact you? <span class="req">*</span></label>
+        <label class="q q-hide-mobile" for="phone">Best phone number to contact you? <span class="req">*</span></label>
         <div class="phone">
           <div class="country">
             <span class="flag" id="flag">🇺🇸</span>
@@ -470,7 +490,7 @@ a.website-btn:hover{transform:translateY(1px)}
 
       <!-- Email -->
       <div class="field">
-        <label class="q" for="email">Your email please? <span class="req">*</span></label>
+        <label class="q q-hide-mobile" for="email">Your email please? <span class="req">*</span></label>
         <div class="with-icon">
           <span class="icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
@@ -482,7 +502,7 @@ a.website-btn:hover{transform:translateY(1px)}
 
       <!-- Address -->
       <div class="field">
-        <span class="q">What's your home address? <span class="req">*</span></span>
+        <span class="q q-hide-mobile">What's your home address? <span class="req">*</span></span>
         <label class="sub" for="street1">Address</label>
         <div class="with-icon" style="position:relative">
           <span class="icon" aria-hidden="true">

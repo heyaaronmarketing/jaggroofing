@@ -1337,6 +1337,10 @@ const LINKS = {
     d1961: { post: 'We’ll pay the first $1,000', group: 'Long Island New York Sunrises and Sunsets - (LINYSS)', content: 'p7-wellpayt', term: 'g-longislandnewyorksunri', members: 114900, at: '2027-01-12T17:30', week: 14, batch: 'b-270112-p7', link: 'body', groups: 7 },
     d1962: { post: 'What we found up there', group: 'Copiague Moms', content: 'p1-whatwefo', term: 'g-copiaguemoms', members: 65200, at: '2027-01-12T19:30', week: 14, batch: 'b-270112-p1', link: 'body', groups: 6 },
     d1963: { post: 'The socks photo', group: 'Ronkonkoma Neighborhood  Watch 11779', content: 'p9-thesocks', term: 'g-ronkonkomaneighborhood', members: 7800, at: '2027-01-04T18:00', week: 13, batch: 'b-270104-p9', link: 'body', groups: 2 },
+    d1964: { post: 'Icicles and ice dams', group: 'Celebrate St James Community Group', content: 'p3-iciclesa', term: 'g-celebratestjamescommun', members: 18800, at: '2027-01-01T18:00', week: 13, batch: 'b-270101-p3', link: 'body', groups: 3 },
+    d1965: { post: 'We’ll pay the first $1,000', group: 'Chambers of Commerce - Long Island', content: 'p7-wellpayt', term: 'g-chambersofcommercelong', members: 4800, at: '2027-01-04T18:00', week: 13, batch: 'b-270104-p7', link: 'body', groups: 1 },
+    d1966: { post: 'What we found up there', group: 'Center Moriches and Local Horse Community News', content: 'p1-whatwefo', term: 'g-centermorichesandlocal', members: 4000, at: '2027-01-05T18:00', week: 13, batch: 'b-270105-p1', link: 'body', groups: 2 },
+    d1967: { post: 'Ready for another LI winter', group: 'Long Island Moms & Business Owners', content: 'p3-readyfor', term: 'g-longislandmomsbusiness', members: 11400, at: '2027-01-08T18:00', week: 14, batch: 'b-270108-p3', link: 'body', groups: 1 },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

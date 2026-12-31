@@ -56,7 +56,27 @@ def archive_about():
             for g in json.load(open(p))}
 
 
-def weekend_reads():
+def weekend_reads(G):
+    """Weekend-capable groups Jacob cannot post to, because he is not a member.
+
+    Two sources, because they arrived two different ways: the November muse
+    verdicts (archive), and rows that tools/ingest-rules-csv.py added from a
+    hand-read CSV with status "Not joined". Both mean the same thing -- the rule
+    permits a weekend post and the membership does not exist yet.
+    """
+    out = []
+    for g in G:
+        if str(g.get('status') or '').startswith('Not joined'):
+            ds = (g.get('days') or '')
+            if 'Sat' in ds or 'Sun' in ds:
+                out.append({'n': g['n'], 'm': g.get('m') or 0, 'u': g.get('u') or '',
+                            'read_on': '2026-12-31', 'verdict': 'NOT JOINED',
+                            'why': '%s \u2014 %s' % (ds, (g.get('cap') or g.get('cond') or ''))})
+    out += _muse_weekend_reads()
+    return sorted(out, key=lambda g: -(g['m'] or 0))
+
+
+def _muse_weekend_reads():
     """Groups a muse read found a weekend ad rule for, that we are NOT in."""
     p = os.path.join(ARCH, 'data', 'read_verdicts.json')
     if not os.path.exists(p):
@@ -139,7 +159,7 @@ def main():
         g['_t'] = tier_of(g, about)
     by = lambda t: sorted([g for g in work if g['_t'] == t], key=lambda x: -(x.get('m') or 0))
     none, thin, silent = by('none'), by('thin'), by('silent')
-    wk = weekend_reads()
+    wk = weekend_reads(G)
     tot = lambda L: format(sum(g.get('m') or 0 for g in L), ',')
 
     page = '''<meta charset="utf-8">
@@ -224,10 +244,10 @@ def main():
  </details>
 
  <h2>Weekend groups already read &mdash; but not joined <span class="n">&mdash; @WK_N@</span></h2>
- <p class="lede">A muse read these in November and recorded a weekend
- advertising rule. <b>None of them are groups Jacob can post to</b> &mdash; he is
- not a member. Joining is what turns these into Saturday and Sunday slots; no
- amount of further reading will.</p>
+ <p class="lede">Each of these permits a weekend advertising post and
+ <b>Jacob is not a member</b>, so none of them can be posted to. Joining is what
+ turns these into Saturday and Sunday slots &mdash; no amount of further reading
+ will. Every weekend group he IS in is already on this week&rsquo;s plan.</p>
  <table><tr><th>Group</th><th>Members</th><th>What the read found</th></tr>@WK_R@</table>
 </div>
 '''

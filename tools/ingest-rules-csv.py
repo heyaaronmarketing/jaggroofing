@@ -64,6 +64,37 @@ def norm(s):
     return s
 
 
+# How often the group's OWN rules say a business may post. The registry ran a
+# blanket 14-day gap on everything, which is wildly more conservative than what
+# many of these groups permit: Long Island Locals (57k) says once a day, Small
+# Businesses of Long Island says post as much as you would like. Reading the
+# cadence out of the rules is the only honest way to maximise volume -- it takes
+# the group at its word instead of guessing. Ordered: first match wins, so the
+# tighter phrasings are tested before the looser ones.
+CADENCE = [
+ (r'no more than once in 14|once in a 14-day period', 14),
+ (r'at least twice a month', 14),
+ (r'once a month|once per month', 30),
+ (r'once every 5 days', 5),
+ (r'1x every 3 days|every 3 days|twice per week|twice a week', 3),
+ (r'once a week|once per week|one post per week|1 per week|one per 7 days'
+  r'|limit posts to 1 per week|posts to 1 per week', 7),
+ (r'\b1 time per day|once a day|one a day|no more than once a day'
+  r'|per day per member', 1),
+ (r'as often as you.{0,3}d? ?like|post as much as you would like'
+  r'|post everyday|post every day|post as often', 1),
+]
+
+
+def cadence(verbatim, elig):
+    """The gap the group's own rules allow, or None if they say nothing."""
+    t = ((verbatim or '') + ' ' + (elig or '')).lower()
+    for pat, gap in CADENCE:
+        if re.search(pat, t):
+            return gap
+    return None
+
+
 MONTHLY = re.compile(r'(\d+\w* of (each|the|every) month|each month|every month|monthly'
                      r'|once a month|first \w+ of the month)', re.I)
 
@@ -132,7 +163,7 @@ def main():
     by_name = {norm(g['n']): g for g in G}
 
     changes, added, unchanged = [], [], 0
-    bans, unreadable, monthly = [], [], []
+    bans, unreadable, cadences = [], [], []
     for r in csv.DictReader(open(a.csvfile)):
         name = (r.get('group_name') or '').strip()
         if not name:
@@ -177,14 +208,17 @@ def main():
 
         setf('days', days)
         setf('m', mem)
-        if MONTHLY.search(r.get('allowed_days') or '') or \
-           MONTHLY.search((r.get('eligibility_notes') or '')[:200]):
-            # No weekday model can say "the 15th". A 30-day gap at least keeps
-            # the cadence the group asked for, and the wording goes on the card.
-            if (g.get('gap') or 0) < 30:
-                d.append('gap %r -> 30 (monthly rule)' % g.get('gap'))
-                g['gap'] = 30
-            monthly.append(name)
+        want = cadence(verb, elig)
+        if MONTHLY.search(r.get('allowed_days') or ''):
+            want = 30                  # "the 15th of each month" and the like
+        if want is not None and (g.get('gap') or 14) != want:
+            # Both directions. A group that permits a post a day should not sit
+            # on a 14-day gap, and one that asks for monthly must not be dealt
+            # fortnightly.
+            d.append('gap %r -> %d (the group\'s own stated cadence)'
+                     % (g.get('gap'), want))
+            g['gap'] = want
+            cadences.append((name, mem, want))
         # 'rule' holds the group's FULL rules as harvested -- every clause, not
         # just the advertising one. The CSV carries the advertising clause only,
         # so writing it into 'rule' would throw away the rest (Huntington
@@ -239,9 +273,9 @@ def main():
     print('\nFLAGGED, still in rotation, rules say no advertising: %d' % len(bans))
     for name, mem in bans:
         print('    %-52s %s members' % (name[:52], format(mem, ',')))
-    print('monthly-only rule, gap set to 30 days: %d' % len(monthly))
-    for name in monthly:
-        print('    %s' % name[:60])
+    print('gap set from the group\'s own stated cadence: %d' % len(cadences))
+    for name, mem, gap in sorted(cadences, key=lambda x: (x[2], -x[1])):
+        print('    every %2d days  %9s  %s' % (gap, format(mem, ','), name[:46]))
     print('could not be read, left untouched: %d' % len(unreadable))
     for name in unreadable:
         print('    %s' % name[:60])

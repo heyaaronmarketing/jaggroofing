@@ -410,10 +410,20 @@ def main():
     pool = [t for t in lib if t not in SEASONAL and t not in RETIRED]
     order = weighted_cycle(pool)
     def titles_for(ds, n):
-        # One card per ~8 placements, up to six. At one per ten a 26-group day
-        # got three cards and sat idle from 8am to 1:30pm; the longer window
-        # only helps if there are enough cards to fill it.
-        k = max(1, min(6, -(-n // 8)))
+        # One card per ~12 placements, up to eight.
+        #
+        # The card is the unit of Jacob's labour, not the group: one card is one
+        # piece of copy, one queue into GPP, one Done click, however many groups
+        # hang off it. Measured from placements_done, 19 of his 20 working days
+        # in December were finished inside 30 minutes, nearly always before 9am
+        # -- he queues the day in one sitting and GPP grinds through it
+        # unattended at 7-10 minutes a group. So groups per card costs him
+        # almost nothing and buys wall-clock reach.
+        #
+        # At 12 a card and 8 cards a day the ceiling is 96 placements, which at
+        # 8 minutes apiece is about 13 hours of GPP time -- what the 7:00 AM to
+        # 9:00 PM window below actually holds.
+        k = max(1, min(8, -(-n // 12)))
         i = (datetime.date.fromisoformat(ds).toordinal() * 3) % len(order)
         out = []                       # the cycle repeats titles; a day must not
         for j in range(len(order)):    # carry the same post twice
@@ -424,18 +434,22 @@ def main():
                     break
         return out
     def times_for(k):
-        # 8:00 AM to 7:00 PM, evenly spread and rounded to the quarter hour.
-        # The old table stopped at 3:00 PM on a three-card day and 6:00 PM at
-        # the most, so the whole evening went unused -- and 15% of all human
-        # clicks land between 6pm and 10pm, on posts made hours earlier. The
-        # last slot is now always 7:00 PM, whatever the card count.
+        # 7:00 AM to 9:00 PM. Aaron, 31 December: "Let's maximize days and
+        # hours." The window is GPP's, not Jacob's -- he loads it before 9am and
+        # it posts through the day on its own -- so a wider window is a bigger
+        # day at no cost to him. The last slot stays late on purpose: 15% of all
+        # human clicks land between 6pm and 10pm, on posts made hours earlier.
         return {1: ['10:00 AM'],
-                2: ['10:00 AM', '7:00 PM'],
-                3: ['8:00 AM', '1:30 PM', '7:00 PM'],
-                4: ['8:00 AM', '11:45 AM', '3:15 PM', '7:00 PM'],
-                5: ['8:00 AM', '10:45 AM', '1:30 PM', '4:15 PM', '7:00 PM'],
-                6: ['8:00 AM', '10:15 AM', '12:30 PM', '2:30 PM', '4:45 PM',
-                    '7:00 PM']}[k]
+                2: ['9:00 AM', '7:00 PM'],
+                3: ['7:00 AM', '1:00 PM', '8:00 PM'],
+                4: ['7:00 AM', '11:30 AM', '4:00 PM', '8:30 PM'],
+                5: ['7:00 AM', '10:30 AM', '2:00 PM', '5:30 PM', '9:00 PM'],
+                6: ['7:00 AM', '9:45 AM', '12:30 PM', '3:15 PM', '6:00 PM',
+                    '9:00 PM'],
+                7: ['7:00 AM', '9:20 AM', '11:40 AM', '2:00 PM', '4:20 PM',
+                    '6:40 PM', '9:00 PM'],
+                8: ['7:00 AM', '9:00 AM', '11:00 AM', '1:00 PM', '3:00 PM',
+                    '5:00 PM', '7:00 PM', '9:00 PM']}[k]
 
     src = open(INDEX).read()
     start = max(int(x) for x in re.findall(r'\bd(\d{4}):\s*\{', src)) + 1

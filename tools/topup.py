@@ -87,7 +87,7 @@ def main():
     # past the 50 of his heaviest day so far, and exactly the burst that gets a
     # personal profile restricted. The cap spreads the overflow to the next
     # legal day instead of stacking it on the emptiest one.
-    ap.add_argument('--max-per-day', type=int, default=50)
+    ap.add_argument('--max-per-day', type=int, default=90)
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
 
@@ -138,7 +138,7 @@ def main():
         # One card per ~8 groups, like the planner. Jacob posts one group at a
         # time about eight minutes apart, so nineteen groups hung off a single
         # 6:00 PM card is a two-and-a-half hour run from one line on the page.
-        k = max(1, min(3, -(-n // 8)))
+        k = max(1, min(4, -(-n // 12)))
         st, en = [(x[1], x[2]) for x in secs if x[0] == ds][0]
         used = set(html.unescape(t) for t in re.findall(r'<span class="pt">([^<]*)</span>', s[st:en]))
         i = (datetime.date.fromisoformat(ds).toordinal() * 7) % len(order)
@@ -154,8 +154,9 @@ def main():
     # Late slots. The evening is what the planner under-uses, and 15% of all
     # human clicks land between 6pm and 10pm on posts made hours earlier.
     times_for = lambda k: {1: ['6:00 PM'],
-                           2: ['5:30 PM', '7:30 PM'],
-                           3: ['5:00 PM', '6:30 PM', '8:00 PM']}[k]
+                           2: ['5:30 PM', '8:00 PM'],
+                           3: ['5:00 PM', '7:00 PM', '9:00 PM'],
+                           4: ['4:30 PM', '6:15 PM', '8:00 PM', '9:30 PM']}[k]
 
     rendered, links, _ = pw.render(byday, lib, titles_for, times_for, a.week, nxt)
 

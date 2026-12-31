@@ -1314,6 +1314,8 @@ const LINKS = {
     d1936: { post: 'Once the crew leaves', group: 'Islip Terrace And All Of The Islips', content: 'p2-oncethec', term: 'g-islipterraceandallofth', members: 42574, at: '2027-01-10T18:00', week: 14, batch: 'b-270110-p2', link: 'body', groups: 5 },
     d1937: { post: 'Four generations in Suffolk', group: 'Long Island Mom’s and Dad’s', content: 'p7-fourgene', term: 'g-longislandmomsanddads', members: 97000, at: '2027-01-11T18:00', week: 14, batch: 'b-270111-p7', link: 'body', groups: 7 },
     d1938: { post: 'Ready for another LI winter', group: 'Patchogue: From the Past to the Present', content: 'p3-readyfor', term: 'g-patchoguefromthepastto', members: 50000, at: '2027-01-12T18:00', week: 14, batch: 'b-270112-p3', link: 'body', groups: 5 },
+    d1941: { post: 'Icicles and ice dams', group: 'Everything Babylon', content: 'p3-iciclesa', term: 'g-everythingbabylon', members: 6000, at: '2027-01-11T18:00', week: 14, batch: 'b-270111-p3', link: 'body', groups: 1 },
+    d1942: { post: 'The socks photo', group: 'Long Island History', content: 'p9-thesocks', term: 'g-longislandhistory', members: 179000, at: '2027-01-12T18:00', week: 14, batch: 'b-270112-p9', link: 'body', groups: 2 },
 };
 
 const DEST = 'https://quote.jagg-roofing.com/';

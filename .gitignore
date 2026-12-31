@@ -2,3 +2,8 @@ node_modules/
 .wrangler/
 .dev.vars
 .DS_Store
+
+# Jacob's personal group membership exports. This repo is PUBLIC and the
+# export lists his private interests, not just the posting pool -- it lives in
+# ~/GIT/jagg-fb-groups/data/ instead.
+tools/sources/membership_*.csv
